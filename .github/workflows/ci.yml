@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Shell + estrutura
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    steps:
+      - name: Preparar container (git/shellcheck)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates shellcheck
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: bash ./scripts/lint.sh
+
+  flyui:
+    name: Compilar FlyUI
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    steps:
+      - name: Preparar container (git)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Dependências (Debian 12)
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev
+      - name: Build
+        run: make -C flyui
+      - name: Instalar em staging
+        run: make -C flyui DESTDIR=/tmp/stage install
+      - name: Sanidade do binário
+        run: |
+          file /tmp/stage/usr/bin/flyui-shell
+          test -x /tmp/stage/usr/bin/flyui-shell
+
+  packages:
+    name: Empacotar .deb
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    steps:
+      - name: Preparar container (git)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Dependências (Debian 12)
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev \
+            librsvg2-bin dpkg-dev
+      - name: Build dos pacotes
+        run: bash ./packages/build-debs.sh
+      - name: Validar pacotes
+        run: |
+          ls -lh dist/debs
+          for deb in dist/debs/*.deb; do
+            dpkg-deb --info "$deb" >/dev/null
+            dpkg-deb --contents "$deb" >/dev/null
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flyos-debs-ci
+          path: dist/debs/*
+          if-no-files-found: error

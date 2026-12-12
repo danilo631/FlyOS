@@ -1,0 +1,29 @@
+# Build artifacts
+dist/
+work/
+*.iso
+*.img
+*.deb
+*.dsc
+*.tar.*
+*.changes
+*.buildinfo
+!kernel/config/*.tar.*
+
+# Python / editor
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+*.swp
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Local secrets
+*.asc
+!apt/flyos-archive-keyring.gpg
+!apt/flyos-archive-keyring.asc
+.env

@@ -1,0 +1,20 @@
+#!/bin/bash
+# Menu de energia do FlyOS.
+set -euo pipefail
+
+choice="$(printf '%s\n' \
+    "Bloquear" \
+    "Suspender" \
+    "Sair da sessão" \
+    "Reiniciar" \
+    "Desligar" \
+    | flyui-wofi --dmenu --prompt "FlyOS" --width 240 --height 300 || true)"
+
+case "$choice" in
+    "Bloquear")        swaylock -f -c 08080a ;;
+    "Suspender")       systemctl suspend ;;
+    "Sair da sessão")  swaymsg exit ;;
+    "Reiniciar")       systemctl reboot ;;
+    "Desligar")        systemctl poweroff ;;
+    *)                 exit 0 ;;
+esac

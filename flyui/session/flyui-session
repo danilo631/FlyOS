@@ -1,0 +1,35 @@
+#!/bin/sh
+# FlyUI session entry point.
+set -eu
+
+SELF="$(readlink -f "$0")"
+
+# Garante um barramento D-Bus de sessão quando iniciado por getty/autologin.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$SELF" "$@"
+fi
+
+export XDG_SESSION_TYPE=wayland
+export XDG_SESSION_DESKTOP=flyui
+export XDG_CURRENT_DESKTOP=FlyUI
+export XDG_SESSION_CLASS=user
+
+export GDK_BACKEND=wayland,x11
+export QT_QPA_PLATFORM="wayland;xcb"
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=wayland
+export SDL_VIDEODRIVER=wayland
+
+export GTK_THEME=Adwaita-dark
+export XCURSOR_THEME=Adwaita
+export XCURSOR_SIZE=24
+export PATH="$HOME/.local/bin:$PATH"
+
+CONF=/etc/flyui/sway/config
+if [ ! -r "$CONF" ]; then
+    # Execução a partir do repositório (desenvolvimento).
+    CONF="$(dirname "$SELF")/sway/config"
+fi
+[ -r "$CONF" ] || { echo "flyui-session: config não encontrada: $CONF" >&2; exit 1; }
+
+exec sway -c "$CONF"

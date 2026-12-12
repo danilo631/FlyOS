@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="FlyOS">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1e24"/>
+      <stop offset="0.55" stop-color="#0c0d10"/>
+      <stop offset="1" stop-color="#050506"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0.15" y1="0.85" x2="0.9" y2="0.1">
+      <stop offset="0" stop-color="#0A84FF"/>
+      <stop offset="0.55" stop-color="#38B6FF"/>
+      <stop offset="1" stop-color="#9BE7FF"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.18"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="8" y="8" width="496" height="496" rx="118" fill="url(#bg)"/>
+  <rect x="9.5" y="9.5" width="493" height="493" rx="116.5" fill="none" stroke="url(#edge)" stroke-width="3"/>
+
+  <g filter="url(#glow)" opacity="0.55">
+    <path d="M156 356C158 246 232 160 378 128c-8 142-86 226-222 228Z" fill="#0A84FF" opacity="0.35"/>
+  </g>
+
+  <path d="M150 362C152 244 233 152 384 120c-10 150-91 240-234 242Z" fill="url(#wing)"/>
+
+  <g fill="none" stroke="#08090c" stroke-linecap="round" opacity="0.72">
+    <path d="M184 348C219 301 258 258 305 220" stroke-width="11"/>
+    <path d="M213 365C258 316 305 275 356 238" stroke-width="9"/>
+    <path d="M251 373C291 332 332 299 373 271" stroke-width="7"/>
+  </g>
+
+  <path d="M150 362C152 244 233 152 384 120" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="3" stroke-linecap="round"/>
+
+  <circle cx="369" cy="143" r="9" fill="#ffffff" opacity="0.9"/>
+</svg>

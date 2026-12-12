@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 2560 1440" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#040507"/>
+      <stop offset="0.45" stop-color="#080b12"/>
+      <stop offset="1" stop-color="#0d1420"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.28" cy="0.22" r="0.55">
+      <stop offset="0" stop-color="#0A84FF" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#0A84FF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#0A84FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.82" cy="0.78" r="0.6">
+      <stop offset="0" stop-color="#7A5CFF" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#7A5CFF" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#7A5CFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowC" cx="0.62" cy="0.12" r="0.5">
+      <stop offset="0" stop-color="#5AE4FF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#5AE4FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon1" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0A84FF" stop-opacity="0.05"/>
+      <stop offset="0.45" stop-color="#38B6FF" stop-opacity="0.62"/>
+      <stop offset="0.75" stop-color="#A8ECFF" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="ribbon2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7A5CFF" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#7A5CFF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#C9BFFF" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="ribbon3" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5AE4FF" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#5AE4FF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="soft2" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="table" tableValues="0 0.035"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="2560" height="1440" fill="url(#base)"/>
+  <rect width="2560" height="1440" fill="url(#glowA)"/>
+  <rect width="2560" height="1440" fill="url(#glowB)"/>
+  <rect width="2560" height="1440" fill="url(#glowC)"/>
+
+  <g filter="url(#soft)" opacity="0.9">
+    <path d="M-200 1260C260 1020 420 700 720 620c300-80 410 190 700 120 290-70 420-380 760-470 340-90 520 40 760 10" fill="none" stroke="url(#ribbon1)" stroke-width="120" stroke-linecap="round"/>
+    <path d="M-160 430C220 620 500 420 760 520c260 100 360 360 700 330 340-30 420-300 740-250 320 50 420 260 600 210" fill="none" stroke="url(#ribbon2)" stroke-width="90" stroke-linecap="round"/>
+    <path d="M-100 1040C300 940 520 1080 820 980c300-100 500-280 780-260 280 20 380 210 700 160 320-50 380-250 460-290" fill="none" stroke="url(#ribbon3)" stroke-width="54" stroke-linecap="round"/>
+  </g>
+
+  <g filter="url(#soft2)" opacity="0.7">
+    <path d="M120 1180C520 1080 700 820 980 780c280-40 420 150 700 80 280-70 380-300 680-360" fill="none" stroke="#7FE3FF" stroke-opacity="0.5" stroke-width="18" stroke-linecap="round"/>
+    <path d="M260 300C560 420 760 300 980 380c220 80 320 230 580 200" fill="none" stroke="#8F7BFF" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+  </g>
+
+  <rect width="2560" height="1440" filter="url(#grain)" opacity="0.55"/>
+  <rect width="2560" height="1440" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2"/>
+</svg>

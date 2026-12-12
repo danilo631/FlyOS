@@ -1,0 +1,17 @@
+[Plymouth Theme]
+Name=FlyOS
+Description=FlyOS 0.12 Aquila
+ModuleName=two-step
+
+[two-step]
+BackgroundStartColor=0x050507
+BackgroundEndColor=0x0b0d12
+WatermarkImagePath=/usr/share/plymouth/themes/flyos/logo.png
+WatermarkHorizontalAlignment=0.5
+WatermarkVerticalAlignment=0.46
+ProgressBarBackgroundColor=0x1a1d24
+ProgressBarForegroundColor=0x0a84ff
+ProgressBarHorizontalAlignment=0.5
+ProgressBarVerticalAlignment=0.86
+ProgressBarHorizontalPadding=0.30
+TransitionDuration=0.20

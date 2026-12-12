@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.sh text eol=lf
+flyui/session/flyui-session text eol=lf
+flyui/session/flyui-wofi text eol=lf
+flyui/session/flyui-power-menu text eol=lf
+iso/installer/flyos-installer text eol=lf
+*.png binary
+*.gpg binary
+*.deb binary

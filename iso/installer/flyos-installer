@@ -1,0 +1,370 @@
+#!/bin/bash
+# flyos-installer — instalador do FlyOS 0.12 (UEFI + BIOS).
+# Executado a partir da ISO live. Também pode reinstalar um sistema existente com --force.
+set -Eeuo pipefail
+
+BACKTITLE="FlyOS 0.12 Aquila — instalador"
+TARGET=/mnt
+LIVE=0
+[ -d /run/live ] && LIVE=1
+
+if [ "$(id -u)" -ne 0 ]; then
+    exec sudo -- "$0" "$@"
+fi
+
+if [ "$LIVE" -eq 0 ] && [ "${1:-}" != "--force" ]; then
+    dialog --stdout --backtitle "$BACKTITLE" --title "Aviso" --defaultno --yesno \
+        "Este não parece ser o ambiente live do FlyOS.\n\nContinuar mesmo assim copiará o sistema em execução para o disco escolhido.\n\nContinuar?" 12 70 || exit 1
+fi
+
+for cmd in dialog parted mkfs.ext4 mkfs.fat rsync blkid chroot; do
+    command -v "$cmd" >/dev/null 2>&1 || {
+        echo "flyos-installer: comando ausente: $cmd" >&2
+        exit 1
+    }
+done
+
+if mountpoint -q "$TARGET"; then
+    echo "flyos-installer: $TARGET já está montado. Desmonte antes de continuar." >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+ui() { dialog --stdout --backtitle "$BACKTITLE" "$@"; }
+
+cleanup() {
+    set +e
+    sync
+    if mountpoint -q "$TARGET"; then
+        for m in run sys proc dev/pts dev boot/efi; do
+            umount -lf "$TARGET/$m" 2>/dev/null
+        done
+        umount -R "$TARGET" 2>/dev/null
+    fi
+}
+
+on_error() {
+    local line="$1"
+    set +e
+    ui --title "Falha na instalação" --msgbox \
+        "A instalação falhou na linha $line.\n\nNenhuma alteração posterior foi feita. Verifique o log exibido no terminal e tente novamente." 12 70
+    cleanup
+    exit 1
+}
+
+trap 'on_error $LINENO' ERR
+trap cleanup EXIT
+
+# ---------------------------------------------------------------------------
+# Boas-vindas e seleção de disco
+# ---------------------------------------------------------------------------
+ui --title "Bem-vindo" --msgbox \
+"FlyOS 0.12 Aquila — instalação
+
+Este assistente vai:
+  1. apagar TODO o disco escolhido;
+  2. criar uma partição EFI (UEFI) ou BIOS e uma raiz ext4;
+  3. copiar o sistema live;
+  4. configurar usuário, rede, GRUB e autologin.
+
+Faça backup antes de continuar.
+
+Atalhos: Enter confirma · Esc cancela." 18 72
+
+LIVE_SRC="$(findmnt -no SOURCE /run/live/medium 2>/dev/null || true)"
+LIVE_DISK=""
+if [ -n "$LIVE_SRC" ]; then
+    LIVE_PK="$(lsblk -no PKNAME "$LIVE_SRC" 2>/dev/null | head -n1 || true)"
+    [ -n "$LIVE_PK" ] && LIVE_DISK="/dev/$LIVE_PK"
+fi
+
+declare -a MENU=()
+while read -r name size type model; do
+    [ "$type" = "disk" ] || continue
+    [ "$name" = "$LIVE_DISK" ] && continue
+    bytes="$(lsblk -bdno SIZE "$name" 2>/dev/null || echo 0)"
+    [ "${bytes:-0}" -ge 8589934592 ] || continue
+    # Evita oferecer o pendrive do live (ou outros removíveis) como destino.
+    [ "$(lsblk -dno RM "$name" 2>/dev/null || echo 0)" = "1" ] && continue
+    if [ -n "$(lsblk -lnpo MOUNTPOINT "$name" | tr -d '[:space:]')" ]; then
+        continue
+    fi
+    MENU+=("$name" "$(numfmt --to=iec "$bytes" 2>/dev/null || echo "$size")  ${model:-disco}")
+done < <(lsblk -dpno NAME,SIZE,TYPE,MODEL 2>/dev/null)
+
+if [ "${#MENU[@]}" -eq 0 ]; then
+    ui --title "Nenhum disco" --msgbox "Nenhum disco elegível (>= 8 GiB, não montado) foi encontrado." 9 60
+    exit 1
+fi
+
+DISK="$(ui --title "Escolha o disco" --menu \
+    "O disco selecionado será APAGADO por completo:" 20 76 10 "${MENU[@]}")" || exit 1
+[[ "$DISK" =~ ^/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+|vd[a-z]+|mmcblk[0-9]+)$ ]] || {
+    ui --title "Disco inválido" --msgbox "Caminho de disco inválido: $DISK" 8 60
+    exit 1
+}
+
+CONFIRM="$(ui --title "Confirmação final" --inputbox \
+    "Digite ERASE (em maiúsculas) para apagar $DISK:" 9 60)" || exit 1
+[ "$CONFIRM" = "ERASE" ] || { echo "Cancelado."; exit 1; }
+
+if [ -d /sys/firmware/efi ]; then
+    UEFI=1
+    BOOTMODE="UEFI"
+else
+    UEFI=0
+    BOOTMODE="BIOS (Legacy)"
+fi
+
+# ---------------------------------------------------------------------------
+# Dados do usuário
+# ---------------------------------------------------------------------------
+HOSTNAME="$(ui --title "Nome do computador" --inputbox "Hostname:" 9 55 "flyos")" || exit 1
+[[ "$HOSTNAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]] || {
+    ui --title "Hostname inválido" --msgbox "Use letras, números e hífen (máx. 63)." 8 60
+    exit 1
+}
+
+USERNAME="$(ui --title "Usuário" --inputbox "Nome de usuário (minúsculas):" 9 55 "fly")" || exit 1
+[[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] || {
+    ui --title "Usuário inválido" --msgbox "Use minúsculas, números, _ ou - e comece com letra." 8 60
+    exit 1
+}
+
+FULLNAME="$(ui --title "Nome completo" --inputbox "Nome exibido:" 9 55 "FlyOS User")" || exit 1
+
+PASS1="$(ui --title "Senha" --passwordbox "Senha de $USERNAME:" 9 55)" || exit 1
+PASS2="$(ui --title "Senha" --passwordbox "Repita a senha:" 9 55)" || exit 1
+[ -n "$PASS1" ] || { ui --title "Senha vazia" --msgbox "A senha não pode ser vazia." 8 50; exit 1; }
+[[ "$PASS1" != *:* ]] || { ui --title "Senha inválida" --msgbox "A senha não pode conter ':'." 8 50; exit 1; }
+[ "$PASS1" = "$PASS2" ] || { ui --title "Senhas diferentes" --msgbox "As senhas não conferem." 8 50; exit 1; }
+
+TZ="$(ui --title "Fuso horário" --menu "Selecione:" 17 55 8 \
+    "America/Sao_Paulo" "Brasil (São Paulo)" \
+    "America/Manaus" "Brasil (Manaus)" \
+    "America/New_York" "EUA (Nova York)" \
+    "Europe/Lisbon" "Portugal" \
+    "Europe/London" "Reino Unido" \
+    "Europe/Berlin" "Alemanha" \
+    "Asia/Tokyo" "Japão" \
+    "UTC" "UTC")" || exit 1
+
+LOCALE="$(ui --title "Idioma" --menu "Locale do sistema:" 15 55 6 \
+    "pt_BR.UTF-8" "Português (Brasil)" \
+    "en_US.UTF-8" "English (US)" \
+    "es_ES.UTF-8" "Español" \
+    "fr_FR.UTF-8" "Français" \
+    "de_DE.UTF-8" "Deutsch" \
+    "C.UTF-8" "C / English minimal")" || exit 1
+
+KBD="$(ui --title "Teclado" --menu "Layout do console e do Sway:" 14 55 5 \
+    "br" "Português (Brasil ABNT2)" \
+    "us" "English (US)" \
+    "es" "Español" \
+    "fr" "Français" \
+    "de" "Deutsch")" || exit 1
+
+AUTOLOGIN=1
+ui --title "Login" --defaultno --yesno \
+    "Entrar automaticamente como $USERNAME ao ligar?\n\nRecomendado para a experiência FlyOS. A senha ainda é exigida para sudo." 11 68 || AUTOLOGIN=0
+
+# ---------------------------------------------------------------------------
+# Particionamento
+# ---------------------------------------------------------------------------
+ui --title "Particionando" --infobox "Criando tabela GPT e partições em $DISK..." 7 60
+wipefs -af "$DISK"
+parted -s "$DISK" mklabel gpt
+
+if [ "$UEFI" -eq 1 ]; then
+    parted -s "$DISK" mkpart ESP fat32 1MiB 513MiB
+    parted -s "$DISK" set 1 esp on
+    parted -s "$DISK" mkpart root ext4 513MiB 100%
+else
+    parted -s "$DISK" mkpart bios_grub 1MiB 3MiB
+    parted -s "$DISK" set 1 bios_grub on
+    parted -s "$DISK" mkpart root ext4 3MiB 100%
+fi
+
+partprobe "$DISK" 2>/dev/null || true
+udevadm settle || sleep 2
+
+PARTS=()
+for _ in $(seq 1 10); do
+    mapfile -t PARTS < <(lsblk -lnpo NAME,TYPE "$DISK" | awk '$2=="part" {print $1}')
+    [ "${#PARTS[@]}" -ge 2 ] && break
+    udevadm settle >/dev/null 2>&1 || true
+    sleep 1
+done
+[ "${#PARTS[@]}" -ge 2 ] || { echo "Partições não detectadas em $DISK" >&2; exit 1; }
+
+if [ "$UEFI" -eq 1 ]; then
+    ESP="${PARTS[0]}"
+    ROOT_PART="${PARTS[1]}"
+else
+    ESP=""
+    ROOT_PART="${PARTS[1]}"
+fi
+
+ui --title "Formatando" --infobox "Formatando $ROOT_PART..." 7 60
+mkfs.ext4 -F -L FlyOS -m 1 "$ROOT_PART" >/dev/null
+if [ "$UEFI" -eq 1 ]; then
+    mkfs.fat -F32 -n FLYOS-ESP "$ESP" >/dev/null
+fi
+
+mkdir -p "$TARGET"
+mount "$ROOT_PART" "$TARGET"
+if [ "$UEFI" -eq 1 ]; then
+    mkdir -p "$TARGET/boot/efi"
+    mount "$ESP" "$TARGET/boot/efi"
+fi
+
+# ---------------------------------------------------------------------------
+# Cópia do sistema
+# ---------------------------------------------------------------------------
+ui --title "Copiando sistema" --infobox "Copiando o FlyOS para $ROOT_PART...\nIsso pode levar alguns minutos." 8 66
+rsync -aAXH --delete --info=progress2 \
+    --exclude=/dev/* --exclude=/proc/* --exclude=/sys/* --exclude=/run/* \
+    --exclude=/tmp/* --exclude=/mnt/* --exclude=/media/* --exclude=/lost+found \
+    --exclude=/var/cache/apt/* --exclude=/var/lib/apt/lists/* --exclude=/var/log/* \
+    / "$TARGET/"
+
+for d in dev dev/pts proc sys run; do
+    mkdir -p "$TARGET/$d"
+    mount --bind "/$d" "$TARGET/$d"
+done
+cp -f /etc/resolv.conf "$TARGET/etc/resolv.conf"
+
+# ---------------------------------------------------------------------------
+# Configuração dentro do chroot
+# ---------------------------------------------------------------------------
+ui --title "Configurando" --infobox "Criando usuário, locale e serviços..." 7 60
+
+cat > "$TARGET/etc/hosts" <<EOF
+127.0.0.1   localhost
+127.0.1.1   $HOSTNAME
+::1         localhost ip6-localhost ip6-loopback
+ff02::1     ip6-allnodes
+ff02::2     ip6-allrouters
+EOF
+
+for g in sudo audio video input render netdev bluetooth plugdev; do
+    chroot "$TARGET" getent group "$g" >/dev/null 2>&1 || chroot "$TARGET" groupadd -r "$g" || true
+done
+
+if ! chroot "$TARGET" id "$USERNAME" >/dev/null 2>&1; then
+    chroot "$TARGET" useradd -m -c "$FULLNAME" -s /bin/bash -G sudo,audio,video,input,render,netdev,bluetooth,plugdev "$USERNAME"
+else
+    chroot "$TARGET" usermod -c "$FULLNAME" -G sudo,audio,video,input,render,netdev,bluetooth,plugdev "$USERNAME"
+fi
+
+if [ "$USERNAME" != "fly" ] && chroot "$TARGET" id fly >/dev/null 2>&1; then
+    chroot "$TARGET" userdel -r fly >/dev/null 2>&1 || true
+fi
+
+printf '%s:%s\n' "$USERNAME" "$PASS1" | chroot "$TARGET" chpasswd
+chroot "$TARGET" passwd -l root >/dev/null 2>&1 || true
+rm -f "$TARGET/etc/sudoers.d/99-flyos-live"
+
+# Perfil de sessão: inicia FlyUI no tty1.
+mkdir -p "$TARGET/home/$USERNAME"
+cat > "$TARGET/home/$USERNAME/.bash_profile" <<EOF
+# FlyOS: inicia a sessão gráfica no primeiro console.
+if [ "\$(tty)" = "/dev/tty1" ] && [ -z "\${WAYLAND_DISPLAY:-}" ]; then
+    exec dbus-run-session -- flyui-session
+fi
+EOF
+chown "$USERNAME:" "$TARGET/home/$USERNAME/.bash_profile"
+
+# Locale
+echo "$LOCALE UTF-8" >> "$TARGET/etc/locale.gen"
+chroot "$TARGET" locale-gen >/dev/null
+echo "LANG=$LOCALE" > "$TARGET/etc/default/locale"
+
+# Fuso horário
+ln -sf "/usr/share/zoneinfo/$TZ" "$TARGET/etc/localtime"
+echo "$TZ" > "$TARGET/etc/timezone"
+
+# Teclado do console
+cat > "$TARGET/etc/default/keyboard" <<EOF
+XKBMODEL="pc105"
+XKBLAYOUT="$KBD,us"
+XKBVARIANT=""
+XKBOPTIONS="grp:alt_shift_toggle"
+BACKSPACE="guess"
+EOF
+
+# Sway: layout de teclado coerente
+if [ "$KBD" = "us" ]; then
+    sed -i 's/^\( *xkb_layout \).*/\1"us"/' "$TARGET/etc/flyui/sway/config" || true
+else
+    sed -i "s/^\( *xkb_layout \).*/\1\"$KBD,us\"/" "$TARGET/etc/flyui/sway/config" || true
+fi
+
+# Autologin
+AUTOLOGIN_DIR="$TARGET/etc/systemd/system/getty@tty1.service.d"
+if [ "$AUTOLOGIN" -eq 1 ]; then
+    mkdir -p "$AUTOLOGIN_DIR"
+    cat > "$AUTOLOGIN_DIR/autologin.conf" <<EOF
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin $USERNAME --noclear %I \$TERM
+Type=simple
+EOF
+else
+    rm -rf "$AUTOLOGIN_DIR"
+fi
+
+# fstab
+ROOT_UUID="$(blkid -s UUID -o value "$ROOT_PART")"
+: > "$TARGET/etc/fstab"
+echo "UUID=$ROOT_UUID / ext4 defaults,noatime,errors=remount-ro 0 1" >> "$TARGET/etc/fstab"
+if [ "$UEFI" -eq 1 ]; then
+    ESP_UUID="$(blkid -s UUID -o value "$ESP")"
+    echo "UUID=$ESP_UUID /boot/efi vfat umask=0077 0 1" >> "$TARGET/etc/fstab"
+fi
+
+# Identidade e limpeza
+echo "$HOSTNAME" > "$TARGET/etc/hostname"
+: > "$TARGET/etc/machine-id"
+: > "$TARGET/var/lib/dbus/machine-id" 2>/dev/null || true
+rm -f "$TARGET"/etc/ssh/ssh_host_* 2>/dev/null || true
+
+# GRUB
+cat > "$TARGET/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_TIMEOUT_STYLE=menu
+GRUB_DISTRIBUTOR="FlyOS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 preempt=full mitigations=auto"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=false
+EOF
+
+chroot "$TARGET" plymouth-set-default-theme flyos >/dev/null 2>&1 || true
+chroot "$TARGET" update-initramfs -u -k all >/dev/null
+
+if [ "$UEFI" -eq 1 ]; then
+    chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+        --bootloader-id=FlyOS --recheck
+    chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+        --removable --recheck
+else
+    chroot "$TARGET" grub-install --target=i386-pc --recheck "$DISK"
+fi
+chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null
+
+chroot "$TARGET" systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd >/dev/null 2>&1 || true
+chroot "$TARGET" apt-get clean >/dev/null 2>&1 || true
+
+sync
+cleanup
+trap - EXIT
+
+ui --title "Instalação concluída" --msgbox \
+"FlyOS 0.12 foi instalado em $DISK ($BOOTMODE).\n\nUsuário: $USERNAME\nHostname: $HOSTNAME\n\nRemova o pendrive e reinicie." 12 70
+
+if ui --title "Reiniciar" --yesno "Reiniciar agora?" 8 50; then
+    reboot
+fi

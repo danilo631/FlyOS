@@ -1,0 +1,123 @@
+name: Build ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão exibida (apenas informativo)"
+        required: false
+        default: "0.12.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  kernel:
+    name: Fly Kernel
+    uses: ./.github/workflows/build-kernel.yml
+
+  packages:
+    name: Pacotes FlyOS
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    steps:
+      - name: Preparar container (git)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Dependências (Debian 12)
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev \
+            librsvg2-bin dpkg-dev
+      - name: Build
+        run: bash ./packages/build-debs.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flyos-debs
+          path: |
+            dist/debs/*.deb
+            dist/debs/SHA256SUMS
+          if-no-files-found: error
+
+  iso:
+    name: ISO híbrida (UEFI + BIOS)
+    needs: [kernel, packages]
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    timeout-minutes: 360
+    steps:
+      - name: Preparar container (git)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+
+      - name: Dependências da ISO (Debian 12)
+        run: |
+          apt-get install -y --no-install-recommends \
+            debootstrap debian-archive-keyring gnupg \
+            squashfs-tools xorriso mtools \
+            grub-pc-bin grub-efi-amd64-bin dosfstools rsync \
+            xz-utils zstd
+
+      - name: Baixar Fly Kernel
+        uses: actions/download-artifact@v4
+        with:
+          name: flyos-kernel
+          path: dist/kernel
+
+      - name: Baixar pacotes FlyOS
+        uses: actions/download-artifact@v4
+        with:
+          name: flyos-debs
+          path: dist/debs
+
+      - name: Construir ISO
+        run: |
+          chmod +x iso/build-iso.sh scripts/*.sh
+          ./iso/build-iso.sh
+
+      - name: Resumo
+        run: |
+          echo '### FlyOS ISO' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -lh dist/FlyOS-* >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar artefato da ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlyOS-iso-${{ github.run_number }}
+          path: |
+            dist/FlyOS-*.iso
+            dist/FlyOS-*.iso.sha256
+            dist/FlyOS-*-packages.txt
+          if-no-files-found: error
+
+      - name: Criar release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: FlyOS ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            dist/FlyOS-*.iso
+            dist/FlyOS-*.iso.sha256
+            dist/FlyOS-*-packages.txt
+            dist/kernel/*.deb
+            dist/kernel/SHA256SUMS
+
+  publish:
+    name: Publicar APT
+    needs: [iso]
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+      pages: write
+    uses: ./.github/workflows/publish-apt.yml
+    secrets: inherit

@@ -1,0 +1,128 @@
+# Pacotes do rootfs FlyOS (Debian 12 bookworm).
+# Um por linha. Comentários com #. Validado no CI contra o índice Debian.
+
+# --- Base do sistema -------------------------------------------------------
+systemd
+systemd-sysv
+systemd-timesyncd
+dbus
+dbus-user-session
+udev
+sudo
+locales
+tzdata
+console-setup
+keyboard-configuration
+ca-certificates
+curl
+wget
+gnupg
+apt-utils
+initramfs-tools
+kmod
+pciutils
+usbutils
+hwdata
+rfkill
+unattended-upgrades
+
+# --- Live ISO --------------------------------------------------------------
+live-boot
+live-boot-initramfs-tools
+
+# --- Boot / instalação -----------------------------------------------------
+linux-image-amd64
+grub2-common
+grub-efi-amd64-bin
+grub-pc-bin
+efibootmgr
+os-prober
+dosfstools
+e2fsprogs
+parted
+rsync
+dialog
+plymouth
+plymouth-themes
+
+# --- Firmware / microcódigo ------------------------------------------------
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-misc-nonfree
+intel-microcode
+amd64-microcode
+
+# --- Wayland / FlyUI -------------------------------------------------------
+sway
+swaybg
+swayidle
+swaylock
+xwayland
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+wl-clipboard
+grim
+slurp
+brightnessctl
+playerctl
+mako-notifier
+wofi
+foot
+mate-polkit
+adwaita-icon-theme
+
+# --- Áudio -----------------------------------------------------------------
+pipewire
+pipewire-pulse
+pipewire-audio
+wireplumber
+pulseaudio-utils
+alsa-utils
+alsa-ucm-conf
+pavucontrol
+
+# --- Rede / Bluetooth ------------------------------------------------------
+network-manager
+wireless-regdb
+bluez
+bluez-tools
+
+# --- Aplicativos -----------------------------------------------------------
+firefox-esr
+thunar
+mousepad
+mpv
+imv
+file-roller
+gnome-calculator
+gnome-text-editor
+gnome-disk-utility
+
+# --- Tipografia ------------------------------------------------------------
+fonts-inter
+fonts-jetbrains-mono
+fonts-liberation2
+fonts-noto-core
+fonts-noto-color-emoji
+
+# --- Energia / sistema -----------------------------------------------------
+power-profiles-daemon
+upower
+acpi
+thermald
+systemd-zram-generator
+
+# --- Utilitários -----------------------------------------------------------
+htop
+less
+nano
+vim-tiny
+unzip
+zip
+p7zip-full
+xdg-utils
+xdg-user-dirs
+flatpak

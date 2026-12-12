@@ -1,0 +1,53 @@
+name: Fly Kernel
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    name: Linux 6.12 + config FlyOS
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    timeout-minutes: 300
+    steps:
+      - name: Preparar container (git)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+
+      - name: Dependências de build (Debian 12)
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libssl-dev libelf-dev libncurses-dev \
+            dwarves cpio kmod dpkg-dev debhelper fakeroot rsync \
+            xz-utils zstd wget curl ca-certificates python3 openssl
+
+      - name: Cache do tarball do kernel
+        uses: actions/cache@v4
+        with:
+          path: work/kernel/linux-6.12.tar.xz
+          key: linux-6.12-tarball-v1
+
+      - name: Compilar e empacotar
+        run: bash ./kernel/build.sh
+
+      - name: Resumo
+        run: |
+          echo '### Fly Kernel' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          ls -lh dist/kernel >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: flyos-kernel
+          path: |
+            dist/kernel/*.deb
+            dist/kernel/SHA256SUMS
+          if-no-files-found: error

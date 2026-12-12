@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="FlyOS">
+  <defs>
+    <linearGradient id="wing" x1="0.1" y1="0.9" x2="0.9" y2="0.1">
+      <stop offset="0" stop-color="#0A84FF"/>
+      <stop offset="0.6" stop-color="#4FC3FF"/>
+      <stop offset="1" stop-color="#B9F1FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M42 214C44 118 108 42 224 16c-8 122-74 198-182 200Z" fill="url(#wing)"/>
+  <g fill="none" stroke="#050608" stroke-linecap="round" opacity="0.7">
+    <path d="M70 202c29-40 62-76 102-108" stroke-width="8"/>
+    <path d="M94 216c38-42 79-77 122-108" stroke-width="6"/>
+    <path d="M126 222c34-36 69-65 104-89" stroke-width="4"/>
+  </g>
+</svg>

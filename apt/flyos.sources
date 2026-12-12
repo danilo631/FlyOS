@@ -1,0 +1,5 @@
+Types: deb
+URIs: https://danilo631.github.io/FlyOS/
+Suites: stable
+Components: main
+Signed-By: /usr/share/keyrings/flyos-archive-keyring.gpg

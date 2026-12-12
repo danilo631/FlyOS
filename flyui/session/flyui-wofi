@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lançador FlyUI com estilo consistente.
+set -eu
+exec wofi --conf /etc/flyui/wofi/config --style /etc/flyui/wofi/style.css "$@"

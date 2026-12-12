@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=FlyUI
+Comment=Sessão Wayland do FlyOS
+Exec=flyui-session
+Type=Application
+DesktopNames=FlyUI
+Keywords=flyos;wayland;sway;

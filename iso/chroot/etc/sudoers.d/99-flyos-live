@@ -1,0 +1,2 @@
+# FlyOS live: sudo sem senha para o instalador (removido pelo instalador).
+fly ALL=(ALL:ALL) NOPASSWD: ALL

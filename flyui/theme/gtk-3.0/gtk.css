@@ -1,0 +1,11 @@
+/* Acento FlyOS para aplicativos GTK3. */
+@define-color accent_color #0A84FF;
+@define-color accent_bg_color #0A84FF;
+@define-color accent_fg_color #FFFFFF;
+@define-color theme_selected_bg_color #0A84FF;
+@define-color theme_selected_fg_color #FFFFFF;
+
+selection {
+    background-color: #0A84FF;
+    color: #FFFFFF;
+}
