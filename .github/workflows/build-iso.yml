@@ -7,16 +7,22 @@ on:
         description: "Versão exibida (apenas informativo)"
         required: false
         default: "0.12.0"
+      kernel_run_id:
+        description: "ID de run com artefato flyos-kernel (vazio = compilar agora)"
+        required: false
+        default: ""
   push:
     tags:
       - "v*"
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   kernel:
     name: Fly Kernel
+    if: ${{ !inputs.kernel_run_id }}
     uses: ./.github/workflows/build-kernel.yml
 
   packages:
@@ -47,6 +53,10 @@ jobs:
   iso:
     name: ISO híbrida (UEFI + BIOS)
     needs: [kernel, packages]
+    if: |
+      always() &&
+      needs.packages.result == 'success' &&
+      (needs.kernel.result == 'success' || (needs.kernel.result == 'skipped' && inputs.kernel_run_id))
     runs-on: ubuntu-latest
     container: debian:bookworm
     timeout-minutes: 360
@@ -70,6 +80,8 @@ jobs:
         with:
           name: flyos-kernel
           path: dist/kernel
+          run-id: ${{ inputs.kernel_run_id || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Baixar pacotes FlyOS
         uses: actions/download-artifact@v4
