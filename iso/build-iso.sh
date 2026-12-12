@@ -48,6 +48,11 @@ deb $SECURITY_MIRROR bookworm-security main contrib non-free non-free-firmware
 EOF
 
 cp -f /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+
+# Dentro do chroot não há systemd rodando: impede que postinsts iniciem serviços.
+printf '#!/bin/sh\nexit 101\n' > "$ROOTFS/usr/sbin/policy-rc.d"
+chmod 0755 "$ROOTFS/usr/sbin/policy-rc.d"
+
 chroot_run "$ROOTFS" apt-get update
 chroot_run "$ROOTFS" apt-get install -y --no-install-recommends apt-utils
 
@@ -130,9 +135,10 @@ echo 'America/Sao_Paulo' > "$ROOTFS/etc/timezone"
 chroot_run "$ROOTFS" setupcon --save-only >/dev/null 2>&1 || true
 
 # --- Serviços e initramfs ---------------------------------------------------
-chroot_run "$ROOTFS" systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd >/dev/null 2>&1 || true
+chroot_run "$ROOTFS" systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd getty@tty1 >/dev/null 2>&1 || true
 chroot_run "$ROOTFS" plymouth-set-default-theme flyos >/dev/null 2>&1 || warn "tema Plymouth não definido"
 chroot_run "$ROOTFS" update-initramfs -u -k all
+rm -f "$ROOTFS/usr/sbin/policy-rc.d"
 
 # --- Limpeza ----------------------------------------------------------------
 chroot_run "$ROOTFS" apt-get clean

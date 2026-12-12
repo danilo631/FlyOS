@@ -355,7 +355,7 @@ else
 fi
 chroot "$TARGET" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null
 
-chroot "$TARGET" systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd >/dev/null 2>&1 || true
+chroot "$TARGET" systemctl enable NetworkManager bluetooth fstrim.timer systemd-timesyncd getty@tty1 >/dev/null 2>&1 || true
 chroot "$TARGET" apt-get clean >/dev/null 2>&1 || true
 
 sync
