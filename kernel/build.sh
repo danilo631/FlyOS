@@ -6,7 +6,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=../scripts/common.sh
 . "$ROOT/scripts/common.sh"
 
-KVER="${FLY_KERNEL_VERSION:-6.12}"
+KVER="${FLY_KERNEL_VERSION:-6.12.121}"
+KVER_SHA256="${FLY_KERNEL_SHA256:-7b2d2012e6ec4014dd5c4762100e110bc48ee03852ca687afde8a21e85d62608}"
 WORK="${WORK:-$ROOT/work/kernel}"
 DIST="${DIST:-$ROOT/dist/kernel}"
 JOBS="${JOBS:-$(nproc)}"
@@ -18,6 +19,8 @@ require_cmd dpkg-deb
 require_cmd tar
 require_cmd xz
 require_cmd git
+require_cmd curl
+require_cmd sha256sum
 
 mkdir -p "$WORK" "$DIST"
 
@@ -35,6 +38,11 @@ else
 fi
 [ -s "$TARBALL" ] || die "tarball do kernel não encontrado: $TARBALL"
 
+log "verificando SHA-256 de linux-${KVER}.tar.xz"
+ACTUAL_SHA256="$(sha256sum "$TARBALL" | awk '{print $1}')"
+[ "$ACTUAL_SHA256" = "$KVER_SHA256" ] || \
+  die "checksum do kernel não confere: esperado $KVER_SHA256, obtido $ACTUAL_SHA256"
+
 if [ ! -d "$WORK/linux-${KVER}" ]; then
   log "extraindo kernel"
   tar -C "$WORK" -xf "$TARBALL"
@@ -46,9 +54,10 @@ cd "$SRC"
 
 log "preparando configuração (base Debian 12 + fragmento FlyOS)"
 if [ ! -f .config.flyos-base ]; then
-  if apt-get download linux-config-6.1 >/dev/null 2>&1; then
-    CFG_DEB="$(ls -1t linux-config-6.1_*.deb | head -n1)"
+  if (cd "$WORK" && apt-get download linux-config-6.1 >/dev/null 2>&1); then
+    CFG_DEB="$(ls -1t "$WORK"/linux-config-6.1_*.deb | head -n1)"
     dpkg-deb -x "$CFG_DEB" "$WORK/debian-config"
+    rm -f "$CFG_DEB"
     BASE_CFG="$(find "$WORK/debian-config/usr/src" -name 'config.amd64_none_amd64*' | head -n1)"
     if [ -n "$BASE_CFG" ]; then
       case "$BASE_CFG" in
@@ -70,24 +79,40 @@ if [ ! -f .config.flyos-base ]; then
 fi
 cp .config.flyos-base .config
 
+PATCH_STAMP="$SRC/.flyos-patches.sha256"
+apply_patch_idempotent() {
+  local patch="$1"
+  if git apply --check "$patch" >/dev/null 2>&1; then
+    log "aplicando $(basename "$patch")"
+    git apply "$patch"
+  elif git apply --reverse --check "$patch" >/dev/null 2>&1; then
+    log "patch já aplicado: $(basename "$patch")"
+  else
+    die "patch não aplica nem está aplicado: $patch"
+  fi
+}
+
 if [ "${FLY_KERNEL_PATCHES:-1}" = "1" ]; then
   shopt -s nullglob
-  for p in "$ROOT"/kernel/patches/*.patch; do
-    log "aplicando $(basename "$p")"
-    git apply "$p"
-  done
+  PATCHES=("$ROOT"/kernel/patches/*.patch)
   shopt -u nullglob
+  PATCH_HASH="$({ for p in "${PATCHES[@]}"; do sha256sum "$p"; done; } |
+    sha256sum | awk '{print $1}')"
+  if [ -f "$PATCH_STAMP" ] && [ "$(cat "$PATCH_STAMP")" = "$PATCH_HASH" ]; then
+    log "patches do FlyOS já aplicados (hash ${PATCH_HASH:0:12})"
+  else
+    for p in "${PATCHES[@]}"; do
+      apply_patch_idempotent "$p"
+    done
+    printf '%s\n' "$PATCH_HASH" > "$PATCH_STAMP"
+  fi
 fi
 
 if [ "${FLY_BORE:-0}" = "1" ]; then
-  log "aplicando BORE scheduler"
-  BORE_DIR="$WORK/bore-scheduler"
-  if [ ! -d "$BORE_DIR" ]; then
-    git clone --depth 1 https://github.com/firelzrd/bore-scheduler.git "$BORE_DIR"
-  fi
-  bpatch="$(find "$BORE_DIR" -iname "*${KVER}*" -name '*.patch' | sort -V | tail -n1 || true)"
-  [ -n "$bpatch" ] || die "patch BORE para $KVER não encontrado"
-  git apply "$bpatch"
+  [ -n "${FLY_BORE_PATCH:-}" ] || \
+    die "FLY_BORE=1 exige FLY_BORE_PATCH=/caminho/para/patch (não baixamos patches sem checksum)"
+  [ -f "$FLY_BORE_PATCH" ] || die "patch BORE não encontrado: $FLY_BORE_PATCH"
+  apply_patch_idempotent "$FLY_BORE_PATCH"
 fi
 
 log "mesclando flyos.fragment"
@@ -111,20 +136,31 @@ make -s olddefconfig
 grep -q 'CONFIG_LOCALVERSION="-flyos"' .config || die "LOCALVERSION não aplicado"
 grep -q 'CONFIG_HZ=1000' .config || warn "HZ 1000 não aplicado (config base pode ter sobrescrito)"
 
-log "compilando com $(nproc) threads"
+log "compilando com ${JOBS} threads"
 export KBUILD_BUILD_USER=flyos
 export KBUILD_BUILD_HOST=flyos
 export KBUILD_BUILD_VERSION=1
 export KDEB_PKGVERSION="$PKGVERSION"
+if command -v ccache >/dev/null 2>&1; then
+  export CCACHE_DIR="${CCACHE_DIR:-$WORK/.ccache}"
+  export CCACHE_MAXSIZE="${CCACHE_MAXSIZE:-5G}"
+  export CC="ccache ${CC:-gcc}"
+  log "ccache habilitado em $CCACHE_DIR"
+fi
 make -j"$JOBS" bindeb-pkg
 
 log "coletando pacotes"
-find "$WORK" -maxdepth 1 -type f -name 'linux-*.deb' -newer "$SRC/.config" -print -exec cp -f {} "$DIST/" \;
+collect_debs() {
+  find "$WORK" -maxdepth 1 -type f \
+    \( -name 'linux-image-*.deb' -o -name 'linux-headers-*.deb' \
+       -o -name 'linux-libc-dev_*.deb' \) "$@"
+}
+collect_debs -newer "$SRC/.config" -exec cp -f {} "$DIST/" \;
 # bindeb-pkg places debs in the parent directory; fall back to a broad match.
-if ! compgen -G "$DIST/linux-*.deb" >/dev/null; then
-  find "$WORK" -maxdepth 1 -type f -name 'linux-*.deb' -exec cp -f {} "$DIST/" \;
+if ! compgen -G "$DIST/linux-image-*.deb" >/dev/null; then
+  collect_debs -exec cp -f {} "$DIST/" \;
 fi
-compgen -G "$DIST/linux-*.deb" >/dev/null || die "nenhum .deb do kernel foi gerado"
+compgen -G "$DIST/linux-image-*.deb" >/dev/null || die "nenhum .deb do kernel foi gerado"
 
 ( cd "$DIST" && sha256sum ./*.deb > SHA256SUMS )
 log "Fly Kernel pronto:"

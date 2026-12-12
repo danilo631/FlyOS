@@ -1,13 +1,14 @@
 # ISO do FlyOS
 
 O build da ISO é feito **inteiramente em Debian 12** (container ou máquina Debian).
-Ele não usa `apt` do Ubuntu, não depende de snaps e não chama scripts de distros derivadas.
+Ele usa apenas os repositórios Debian, não depende de snaps e não chama scripts de
+distribuições derivadas.
 
 ## Pipeline
 
 1. `debootstrap` de `bookworm` (main, contrib, non-free, non-free-firmware).
 2. Instalação do rootfs mínimo + firmware + Wayland + aplicativos.
-3. Instalação dos `.deb` do FlyOS (FlyUI, branding, instalador) e do Fly Kernel.
+3. Instalação dos `.deb` do FlyOS (FlyCore, FlyUI, branding, instalador) e do Fly Kernel.
 4. Overlay de configuração: usuário `fly`, autologin, locale pt_BR, zram, sysctl, Plymouth.
 5. `update-initramfs` e tema de boot.
 6. `mksquashfs` com ZSTD.

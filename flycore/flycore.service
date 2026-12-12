@@ -1,0 +1,20 @@
+[Unit]
+Description=FlyCore — serviços nativos da sessão FlyOS
+Documentation=file:/usr/share/doc/flycore/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/flycore
+Restart=on-failure
+RestartSec=2
+# O daemon só conversa com o mesmo UID através do socket em $XDG_RUNTIME_DIR.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%t
+
+[Install]
+WantedBy=graphical-session.target

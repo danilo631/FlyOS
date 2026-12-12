@@ -49,7 +49,7 @@ on_error() {
     local line="$1"
     set +e
     ui --title "Falha na instalação" --msgbox \
-        "A instalação falhou na linha $line.\n\nNenhuma alteração posterior foi feita. Verifique o log exibido no terminal e tente novamente." 12 70
+        "A instalação falhou na linha $line.\n\nO disco de destino pode ter sido alterado. Nenhuma etapa posterior foi executada. Verifique o log no terminal e tente novamente." 12 70
     cleanup
     exit 1
 }
@@ -64,14 +64,17 @@ ui --title "Bem-vindo" --msgbox \
 "FlyOS 0.12 Aquila — instalação
 
 Este assistente vai:
-  1. apagar TODO o disco escolhido;
+  1. apagar TODO o disco escolhido (não há dual boot);
   2. criar uma partição EFI (UEFI) ou BIOS e uma raiz ext4;
   3. copiar o sistema live;
   4. configurar usuário, rede, GRUB e autologin.
 
+Esta versão não criptografa o disco. LUKS2, dual boot e recuperação
+estão planejados em docs/SECURITY.md; não os trate como disponíveis.
+
 Faça backup antes de continuar.
 
-Atalhos: Enter confirma · Esc cancela." 18 72
+Atalhos: Enter confirma · Esc cancela." 20 74
 
 LIVE_SRC="$(findmnt -no SOURCE /run/live/medium 2>/dev/null || true)"
 LIVE_DISK=""
@@ -138,8 +141,10 @@ FULLNAME="$(ui --title "Nome completo" --inputbox "Nome exibido:" 9 55 "FlyOS Us
 PASS1="$(ui --title "Senha" --passwordbox "Senha de $USERNAME:" 9 55)" || exit 1
 PASS2="$(ui --title "Senha" --passwordbox "Repita a senha:" 9 55)" || exit 1
 [ -n "$PASS1" ] || { ui --title "Senha vazia" --msgbox "A senha não pode ser vazia." 8 50; exit 1; }
+[ "${#PASS1}" -ge 8 ] || { ui --title "Senha curta" --msgbox "Use pelo menos 8 caracteres." 8 50; exit 1; }
 [[ "$PASS1" != *:* ]] || { ui --title "Senha inválida" --msgbox "A senha não pode conter ':'." 8 50; exit 1; }
 [ "$PASS1" = "$PASS2" ] || { ui --title "Senhas diferentes" --msgbox "As senhas não conferem." 8 50; exit 1; }
+[ "$PASS1" != "$USERNAME" ] || { ui --title "Senha fraca" --msgbox "A senha não pode ser igual ao usuário." 8 50; exit 1; }
 
 TZ="$(ui --title "Fuso horário" --menu "Selecione:" 17 55 8 \
     "America/Sao_Paulo" "Brasil (São Paulo)" \
@@ -275,7 +280,8 @@ if [ "\$(tty)" = "/dev/tty1" ] && [ -z "\${WAYLAND_DISPLAY:-}" ]; then
     exec dbus-run-session -- flyui-session
 fi
 EOF
-chown "$USERNAME:" "$TARGET/home/$USERNAME/.bash_profile"
+# Resolve o usuário dentro do alvo: ele pode não existir no sistema live.
+chroot "$TARGET" chown -R "$USERNAME:" "/home/$USERNAME"
 
 # Locale
 echo "$LOCALE UTF-8" >> "$TARGET/etc/locale.gen"

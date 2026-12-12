@@ -24,14 +24,16 @@ jobs:
         run: |
           apt-get install -y --no-install-recommends \
             build-essential bc bison flex libssl-dev libelf-dev libncurses-dev \
-            dwarves cpio kmod dpkg-dev debhelper fakeroot rsync \
+            dwarves cpio kmod dpkg-dev debhelper fakeroot rsync ccache \
             xz-utils zstd wget curl ca-certificates python3 openssl
 
       - name: Cache do tarball do kernel
         uses: actions/cache@v4
         with:
-          path: work/kernel/linux-6.12.tar.xz
-          key: linux-6.12-tarball-v1
+          path: |
+            work/kernel/linux-6.12.121.tar.xz
+            work/kernel/.ccache
+          key: linux-6.12.121-${{ hashFiles('kernel/config/flyos.fragment', 'kernel/patches/*.patch') }}
 
       - name: Compilar e empacotar
         run: bash ./kernel/build.sh

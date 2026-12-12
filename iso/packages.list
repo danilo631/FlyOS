@@ -25,6 +25,7 @@ pciutils
 usbutils
 hwdata
 rfkill
+procps
 unattended-upgrades
 
 # --- Live ISO --------------------------------------------------------------

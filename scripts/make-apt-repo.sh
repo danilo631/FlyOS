@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera um repositório APT assinado (opcional) a partir de .deb.
+# Gera um repositório APT assinado a partir de .deb.
 # Uso: make-apt-repo.sh <saida> <dir-debs> [<dir-debs>...]
 set -euo pipefail
 
@@ -18,6 +18,9 @@ KEYID="${FLYOS_GPG_KEY_ID:-}"
 require_cmd apt-ftparchive
 require_cmd dpkg-deb
 require_cmd gzip
+[ -n "${FLYOS_GPG_PRIVATE_KEY:-}" ] || \
+    die "FLYOS_GPG_PRIVATE_KEY é obrigatória: o APT do FlyOS não publica repositório sem assinatura"
+require_cmd gpg
 
 rm -rf "$OUT"
 mkdir -p "$OUT/pool/$COMP" "$OUT/dists/$SUITE/$COMP/binary-$ARCH"
@@ -49,27 +52,21 @@ apt-ftparchive \
     -o APT::FTPArchive::Release::Description="FlyOS $FLYOS_VERSION APT repository" \
     release "dists/$SUITE" > "dists/$SUITE/Release"
 
-if [ -n "${FLYOS_GPG_PRIVATE_KEY:-}" ]; then
-    log "assinando repositório com GPG"
-    require_cmd gpg
-    GNUPGHOME="$(mktemp -d)"
-    export GNUPGHOME
-    chmod 700 "$GNUPGHOME"
-    printf '%s\n' "$FLYOS_GPG_PRIVATE_KEY" | gpg --batch --import >/dev/null 2>&1
-    if [ -z "$KEYID" ]; then
-        KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')"
-    fi
-    [ -n "$KEYID" ] || die "nenhuma chave GPG encontrada"
-    gpg --batch --yes --detach-sign -u "$KEYID" -o "dists/$SUITE/Release.gpg" "dists/$SUITE/Release"
-    gpg --batch --yes --clearsign -u "$KEYID" -o "dists/$SUITE/InRelease" "dists/$SUITE/Release"
-    gpg --batch --yes --armor --export "$KEYID" > flyos-archive-keyring.asc
-    gpg --batch --yes --export "$KEYID" > flyos-archive-keyring.gpg
-    rm -rf "$GNUPGHOME"
-    unset GNUPGHOME
-    log "repositório assinado (key id ${KEYID: -16})"
-else
-    warn "FLYOS_GPG_PRIVATE_KEY ausente: repositório será publicado SEM assinatura"
+log "assinando repositório com GPG"
+GNUPGHOME="$(mktemp -d)"
+export GNUPGHOME
+chmod 700 "$GNUPGHOME"
+trap 'rm -rf "$GNUPGHOME"' EXIT
+printf '%s\n' "$FLYOS_GPG_PRIVATE_KEY" | gpg --batch --import >/dev/null 2>&1
+if [ -z "$KEYID" ]; then
+    KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^sec:/ {print $5; exit}')"
 fi
+[ -n "$KEYID" ] || die "nenhuma chave GPG encontrada"
+gpg --batch --yes --detach-sign -u "$KEYID" -o "dists/$SUITE/Release.gpg" "dists/$SUITE/Release"
+gpg --batch --yes --clearsign -u "$KEYID" -o "dists/$SUITE/InRelease" "dists/$SUITE/Release"
+gpg --batch --yes --armor --export "$KEYID" > flyos-archive-keyring.asc
+gpg --batch --yes --export "$KEYID" > flyos-archive-keyring.gpg
+log "repositório assinado (key id ${KEYID: -16})"
 
 cat > index.html <<'EOF'
 <!doctype html>

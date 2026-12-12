@@ -1,0 +1,5 @@
+#!/bin/sh
+# Bloqueio de tela do FlyUI. No live não há senha de usuário, então não bloqueia.
+set -eu
+[ -d /run/live ] && exit 0
+exec swaylock -f -c 08080a

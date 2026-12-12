@@ -1,6 +1,8 @@
 # Build artifacts
 dist/
 work/
+flycore/build/
+flyui/build/
 *.iso
 *.img
 *.deb

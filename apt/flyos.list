@@ -1,10 +1,10 @@
 # Repositório APT do FlyOS
 #
-# Instalação da chave (quando o repositório estiver assinado):
+# Instalação da chave:
 #   sudo install -d -m 0755 /usr/share/keyrings
 #   curl -fsSL https://danilo631.github.io/FlyOS/flyos-archive-keyring.gpg \
 #     | sudo tee /usr/share/keyrings/flyos-archive-keyring.gpg >/dev/null
 #
-# Enquanto não houver chave publicada, troque signed-by=... por trusted=yes
-# apenas em ambiente de teste.
+# O repositório é assinado. Não substitua por trusted=yes: isso desliga a
+# verificação e permite que uma resposta de rede altere pacotes instalados.
 deb [signed-by=/usr/share/keyrings/flyos-archive-keyring.gpg] https://danilo631.github.io/FlyOS/ stable main

@@ -1,4 +1,4 @@
-# FlyUI Sway configuration — Apple-inspired, Linux-native.
+# FlyUI — configuração do Sway. Wayland nativo, sem camadas desnecessárias.
 
 set $mod Mod4
 set $term foot
@@ -48,7 +48,8 @@ bindsym $mod+Return exec $term
 bindsym $mod+q kill
 bindsym $mod+r reload
 bindsym $mod+Shift+e exec flyui-power-menu
-bindsym $mod+Escape exec swaylock -f -c 08080a
+# No live a conta não tem senha; flyui-lock não bloqueia nesse caso.
+bindsym $mod+Escape exec flyui-lock
 bindsym $mod+Shift+n exec $term -e nmtui
 bindsym $mod+Shift+v exec pavucontrol
 bindsym $mod+Shift+b exec $term -e bluetoothctl
@@ -80,9 +81,9 @@ bindsym Print exec grim - | wl-copy
 bindsym $mod+Shift+s exec grim -g "$(slurp)" - | wl-copy
 bindsym $mod+Shift+3 exec grim -g "$(slurp)" - | wl-copy
 
-bindsym XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
-bindsym XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioRaiseVolume exec flyui-audio up
+bindsym XF86AudioLowerVolume exec flyui-audio down
+bindsym XF86AudioMute exec flyui-audio mute
 bindsym XF86AudioPlay exec playerctl play-pause
 bindsym XF86AudioNext exec playerctl next
 bindsym XF86AudioPrev exec playerctl previous
@@ -104,12 +105,9 @@ for_window [title=".*File Operation Progress.*"] floating enable
 
 # --- Autostart --------------------------------------------------------------
 exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP
-exec_always --no-startup-id swaybg -i $wallpaper -m fill
-exec mako
-exec_always --no-startup-id flyui-shell
-exec swayidle -w \
-    timeout 300 'swaylock -f -c 08080a' \
-    timeout 600 'swaymsg "output * dpms off"' \
-    resume 'swaymsg "output * dpms on"' \
-    before-sleep 'swaylock -f -c 08080a'
+# exec_always roda a cada reload; pkill evita duplicar daemons de longa duração.
+exec_always --no-startup-id pkill -x swaybg; swaybg -i $wallpaper -m fill
+exec_always --no-startup-id pkill -x mako; mako
+exec_always --no-startup-id pkill -x flyui-shell; flyui-shell
+exec_always --no-startup-id pkill -x swayidle; flyui-idle
 exec /usr/libexec/polkit-mate-authentication-agent-1

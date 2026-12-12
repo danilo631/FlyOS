@@ -8,6 +8,8 @@
 ├──────────────────────────────────────────────────────────────┤
 │ FlyUI: flyui-shell (C/GTK3) · Sway/wlroots · wofi · mako      │
 ├──────────────────────────────────────────────────────────────┤
+│ FlyCore: daemon de sessão (UDS/JSON) · FlyMind (modelo local) │
+├──────────────────────────────────────────────────────────────┤
 │ FlyOS Base: branding, instalador, metapackage, ajustes        │
 ├──────────────────────────────────────────────────────────────┤
 │ Debian 12 (bookworm): libc, systemd, APT, firmware            │
@@ -16,14 +18,14 @@
 └──────────────────────────────────────────────────────────────┘
 ```
 
-Cada camada é substituível. O FlyOS **não é um remaster de Ubuntu**: o rootfs nasce de
-`debootstrap bookworm`, e nenhum repositório Ubuntu é consultado no build.
+Cada camada é substituível. O FlyOS **não é um remaster de outra distribuição**: o rootfs
+nasce de `debootstrap bookworm`, e somente repositórios Debian são consultados no build.
 
 ## Componentes
 
 ### Fly Kernel (`kernel/`)
 
-- Tarball oficial do kernel.org (`linux-6.12.tar.xz`).
+- Tarball oficial do kernel.org (`linux-6.12.121.tar.xz`) com SHA-256 fixado.
 - Config base do Debian 12 (`linux-config-6.1`) para cobertura de hardware.
 - Fragmento `flyos.fragment` para latência, energia, I/O, memória e filesystems.
 - Empacotamento com `make bindeb-pkg`, gerando `linux-image` e `linux-headers`.
@@ -31,8 +33,8 @@ Cada camada é substituível. O FlyOS **não é um remaster de Ubuntu**: o rootf
 
 ### FlyUI (`flyui/`)
 
-- **Compositor:** Sway 1.8 (wlroots). Escolhido por maturidade, baixo consumo e suporte a
-  `wlr-layer-shell`, em vez de manter um compositor próprio imaturo.
+- **Compositor:** Sway 1.7 (wlroots, Bookworm). Escolhido por maturidade, baixo consumo e
+  suporte a `wlr-layer-shell`, em vez de manter um compositor próprio imaturo.
 - **Shell:** `flyui-shell`, binário C/GTK3 com uma janela `wlr-layer-shell` ancorada no topo.
   Não há runtime web, Electron ou extensões dinâmicas.
 - **Sessão:** `flyui-session` exporta variáveis Wayland e inicia o Sway com a configuração
@@ -40,8 +42,29 @@ Cada camada é substituível. O FlyOS **não é um remaster de Ubuntu**: o rootf
 - **Lançador:** `wofi` com tema escuro e acento azul.
 - **Energia:** `flyui-power-menu` (bloquear, suspender, sair, reiniciar, desligar).
 - **Tema:** Adwaita-dark + CSS de acento FlyOS; Inter como fonte de UI.
-- **Autostart:** `Mako` (notificações), `swaybg` (wallpaper), `swayidle` (lock/suspend),
+- **Autostart:** `Mako` (notificações), `swaybg` (wallpaper), `flyui-idle` (lock/suspend),
   agente polkit Mate e a barra.
+
+### FlyCore (`flycore/`)
+
+- Daemon de sessão em C/GLib, iniciado por `flyui-session` (unit systemd de usuário ou
+  processo filho, com queda para o binário).
+- Socket Unix em `$XDG_RUNTIME_DIR/flycore.sock`, JSON por linha, protocolo v1, limite de
+  64 KiB, `SO_PEERCRED` e permissões `0700`/`0600`.
+- Módulos independentes: monitor, power, net, audio, sway e mind. Falha de um módulo
+  opcional não derruba o daemon.
+- A FlyUI mantém uma conexão persistente e recebe snapshots/eventos; não executa
+  `swaymsg`/`pactl` em loop.
+- `flyctl` é o cliente de linha de comando para diagnóstico, atalhos e scripts.
+
+### FlyMind (`flycore/src/mind.c`)
+
+- Rede neural local de 3 entradas, 4 neurônios ocultos e 1 saída, treinada online com
+  leituras reais de `/proc/stat` e `/proc/pressure/cpu`.
+- Prevê a utilização de CPU do próximo intervalo e sugere `performance`,
+  `balanced` ou `power-saver`.
+- Não usa pesos pré-treinados, não envia dados e não aplica perfil sem opt-in
+  (`flyctl mind enable`). Detalhes e limites em [FLYMIND.md](FLYMIND.md).
 
 ### FlyOS Base
 
@@ -102,7 +125,7 @@ push/tag
 
 | Decisão | Alternativa descartada | Motivo |
 |---|---|---|
-| Debian 12 | Ubuntu | previsibilidade, ciclo LTS, ausência de snaps e patches Ubuntu |
+| Debian 12 | distribuição genérica | previsibilidade, ciclo longo e ausência de snaps e pacotes de terceiros |
 | Sway | GNOME/KDE | menor consumo, controle total, Wayland maduro |
 | GTK3 | GTK4 | `gtk-layer-shell` estável no bookworm; binário pequeno |
 | Systemd | OpenRC | integração com logind, zram-generator, timers e serviços Debian |
@@ -112,17 +135,20 @@ push/tag
 
 ## Segurança
 
-- Root do live bloqueado; usuário `fly` com sudo **sem senha apenas no live**; o instalador
-  remove essa regra e define a senha escolhida.
+- Root do live bloqueado; usuário `fly` com sudo **sem senha apenas no live**; a conta
+  live não tem senha utilizável e o instalador remove a regra e define a senha escolhida.
 - Nenhum serviço de rede habilitado por padrão além do NetworkManager e Bluetooth (quando presente).
 - `unattended-upgrades` habilitado para correções Debian.
+- Repositório APT assinado; `make-apt-repo.sh` recusa publicar sem chave.
 - Secure Boot não suportado nesta versão (ver `docs/KERNEL.md`).
-- Sem telemetria, analytics ou coleta de dados.
+- Sem telemetria, analytics ou coleta de dados; o modelo do FlyMind roda localmente.
+- Limites e pendências em [SECURITY.md](SECURITY.md).
 
 ## Limites conhecidos (0.12)
 
 - Apenas `amd64`.
-- Sem criptografia de disco no instalador.
+- Sem criptografia de disco no instalador (LUKS2 planejado, não disponível).
 - Sem Secure Boot assinado.
+- FlyMind é experimental e desligado por padrão; não há benchmark publicado.
 - FlyUI usa Sway como compositor; um compositor 100% próprio é roadmap, não 0.12.
 - O instalador não detecta dual boot com Windows para preservar partições; ele usa o disco inteiro.

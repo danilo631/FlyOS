@@ -6,25 +6,27 @@
 
 **Versão 0.12 "Aquila"** — uma distribuição Linux leve, elegante e rápida, construída sobre Debian.
 
-> Filosofia: a simplicidade da Apple, o controle do Linux.
-> Sem telemetria. Sem ruído. Sem dependência de Ubuntu.
+> Filosofia: menos camadas, estado explícito e controle local.
+> Sem telemetria. Sem ruído. Sem dependência de outra distribuição.
 
 FlyOS é uma distribuição Linux para desktop construída **do zero** sobre uma base Debian mínima,
-com kernel próprio (**Fly Kernel 6.12 LTS**), ambiente gráfico próprio (**FlyUI**, Wayland),
-instalador gráfico/TUI, imagem ISO híbrida (UEFI + BIOS) e repositório APT assinado hospedado no
-GitHub Pages.
+com kernel próprio (**Fly Kernel 6.12.121**), ambiente gráfico próprio (**FlyUI**, Wayland),
+daemon de sessão (**FlyCore**), camada de modelo local (**FlyMind**), instalador TUI, imagem ISO
+híbrida (UEFI + BIOS) e repositório APT assinado hospedado no GitHub Pages.
 
 ## Destaques
 
 | Componente | O que é |
 |---|---|
-| **Fly Kernel** | Linux 6.12 LTS com configuração otimizada para latência baixa, resposta imediata e eficiência energética (PREEMPT, HZ 1000, BBR, ZRAM/ZSTD, squashfs, overlayfs, drivers de laptop). |
+| **Fly Kernel** | Linux 6.12.121 com SHA-256 fixado e configuração para latência baixa, resposta imediata e eficiência energética (PREEMPT, HZ 1000, BBR, ZRAM/ZSTD, squashfs, overlayfs, drivers de laptop). |
 | **FlyUI** | Shell Wayland própria em C/GTK3 sobre wlroots/Sway: barra flutuante com vidro fosco, espaços de trabalho, relógio, bateria, volume, rede e menu de energia. |
+| **FlyCore** | Daemon de sessão em C: socket Unix, protocolo JSON v1, módulos de monitor, energia, rede, áudio e Sway. Evita `swaymsg`/`pactl` em loop. |
+| **FlyMind** | Modelo neural local pequeno, treinado online com dados de `/proc`, que sugere perfil de energia. Experimental, desligado por padrão. |
 | **FlyOS Base** | Debian 12 bookworm minimalista, sem snaps, sem telemetria, sem serviços inúteis. |
 | **Instalador** | `flyos-installer`: particiona GPT (UEFI e BIOS), copia o sistema, cria usuário, configura GRUB e autologin. |
 | **ISO** | Imagem híbrida `FlyOS-0.12.0-amd64.iso`, live + instalação, boot UEFI/BIOS, Plymouth splash. |
 | **APT** | Repositório próprio `stable/main` assinado com GPG, publicado no GitHub Pages. |
-| **Build** | 100% em containers **Debian 12** no GitHub Actions. Nenhum pacote Ubuntu no processo. |
+| **Build** | 100% em containers **Debian 12** no GitHub Actions; o runner apenas hospeda o contêiner. |
 
 ## Download
 
@@ -69,15 +71,14 @@ https://danilo631.github.io/FlyOS/ stable main" \
   | sudo tee /etc/apt/sources.list.d/flyos.list
 
 sudo apt update
-sudo apt install flyui-session flyos-base
+sudo apt install flycore flyui-session flyos-base
 ```
 
-Enquanto a chave GPG não estiver configurada, use `[trusted=yes]` apenas para testes.
-Veja [docs/APT.md](docs/APT.md).
+O repositório publicado é assinado; não use `[trusted=yes]`. Veja [docs/APT.md](docs/APT.md).
 
 ## Build local
 
-Requisitos: Linux (Debian/Ubuntu host serve apenas como Docker host), Docker e ~20 GB livres.
+Requisitos: Linux com Docker (o host serve apenas para executar o contêiner Debian) e ~20 GB livres.
 
 ```bash
 make debs        # pacotes FlyOS em dist/debs
@@ -97,13 +98,14 @@ make all
 ```text
 .github/workflows/   CI, kernel, ISO e publicação do APT
 branding/            logo, wallpaper e tema Plymouth
+flycore/             daemon de sessão, protocolo, módulos e testes
 flyui/               FlyUI: shell em C, sessão Sway, tema GTK, wofi
 iso/                 construção da ISO, instalador, arquivos de rootfs
 kernel/              configuração e build do Fly Kernel
 packages/            empacotamento .deb
 scripts/             utilitários (APT, testes, versão)
 apt/                 sources.list, chaveiro e documentação do repositório
-docs/                arquitetura, design, build, instalação, kernel e APT
+docs/                arquitetura, design, build, instalação, kernel, APT, segurança, FlyMind e benchmarks
 ```
 
 ## Desenvolvimento

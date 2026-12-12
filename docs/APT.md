@@ -1,7 +1,7 @@
 # Repositório APT do FlyOS
 
 O FlyOS distribui atualizações por um repositório APT próprio, gerado no GitHub Actions e
-hospedado no GitHub Pages. Não há dependência de Launchpad, PPA ou Ubuntu.
+hospedado no GitHub Pages. Não há dependência de Launchpad ou PPA.
 
 ## URL
 
@@ -23,7 +23,7 @@ deb [signed-by=/usr/share/keyrings/flyos-archive-keyring.gpg] https://danilo631.
 EOF
 
 sudo apt update
-sudo apt install flyui-session flyos-base
+sudo apt install flycore flyui-session flyos-base
 ```
 
 Formato `.sources` (apt ≥ 2.4):
@@ -40,6 +40,7 @@ Signed-By: /usr/share/keyrings/flyos-archive-keyring.gpg
 
 | Pacote | Conteúdo |
 |---|---|
+| `flycore` | daemon de sessão, `flyctl`, unit systemd de usuário |
 | `flyui-shell` | binário C da barra |
 | `flyui-session` | sessão Sway, config, tema, wofi |
 | `flyos-branding` | logo, wallpaper, Plymouth |
@@ -85,8 +86,9 @@ rm flyos-private.asc
 3. Rode **Publish APT**. O workflow importa a chave em um `GNUPGHOME` temporário e assina
    `Release` → `InRelease` + `Release.gpg`.
 
-Sem o secret, o repositório é publicado sem assinatura. Nesse caso, clientes precisam de
-`[trusted=yes]`, o que **não é recomendado**.
+Sem o secret, o workflow falha em vez de publicar um repositório sem assinatura.
+`make-apt-repo.sh` também recusa gerar metadados sem `FLYOS_GPG_PRIVATE_KEY`.
+Não use `[trusted=yes]`: ele desliga a verificação de assinatura.
 
 ## GitHub Pages
 
@@ -129,5 +131,5 @@ O APT mantém apenas a versão atual no pool. Para rollback de kernel, mantenha 
 nas releases do GitHub e instale manualmente:
 
 ```bash
-sudo apt install ./linux-image-6.12.0-flyos_0.12.0-1_amd64.deb
+sudo apt install ./linux-image-6.12.121-flyos_0.12.0-1_amd64.deb
 ```

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build completo em container Debian 12 — nenhum pacote Ubuntu no processo.
+# Build completo em container Debian 12, sem repositórios de outras distribuições.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,6 +15,7 @@ set -e
 apt-get update
 apt-get install -y --no-install-recommends \
   build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev \
+  libglib2.0-dev libpulse-dev ccache \
   librsvg2-bin dpkg-dev debhelper fakeroot \
   bc bison flex libssl-dev libelf-dev libncurses-dev dwarves cpio kmod \
   git curl wget ca-certificates xz-utils zstd rsync jq \

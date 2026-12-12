@@ -23,6 +23,28 @@ jobs:
       - name: Lint
         run: bash ./scripts/lint.sh
 
+  flycore:
+    name: Compilar FlyCore + testes
+    runs-on: ubuntu-latest
+    container: debian:bookworm
+    steps:
+      - name: Preparar container (git)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v4
+      - name: Dependências (Debian 12)
+        run: |
+          apt-get install -y --no-install-recommends \
+            build-essential pkg-config \
+            libglib2.0-dev libjson-c-dev libpulse-dev
+      - name: Build
+        run: make -C flycore
+      - name: Testes unitários
+        run: make -C flycore test
+      - name: Teste de integração
+        run: bash flycore/tests/integration.sh
+
   flyui:
     name: Compilar FlyUI
     runs-on: ubuntu-latest
@@ -60,7 +82,7 @@ jobs:
         run: |
           apt-get install -y --no-install-recommends \
             build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev \
-            librsvg2-bin dpkg-dev
+            libglib2.0-dev libpulse-dev librsvg2-bin dpkg-dev
       - name: Build dos pacotes
         run: bash ./packages/build-debs.sh
       - name: Validar pacotes

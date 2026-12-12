@@ -2,9 +2,9 @@
 
 ## Princípio
 
-O build inteiro ocorre em **Debian 12 (bookworm)**. Os workflows usam `container: debian:bookworm`
-para que nem os runners do GitHub (Ubuntu) influenciem os pacotes gerados. Nenhum repositório ou
-pacote Ubuntu é usado.
+O build inteiro ocorre em **Debian 12 (bookworm)**. Os workflows usam `container: debian:bookworm`;
+o runner do GitHub apenas hospeda o contêiner. Nenhum repositório ou pacote de outra
+distribuição é usado.
 
 ## Pré-requisitos
 
@@ -26,6 +26,7 @@ Isso executa lint, pacotes, kernel e ISO dentro de `debian:bookworm`.
 sudo apt update
 sudo apt install -y \
   build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev \
+  libglib2.0-dev libpulse-dev ccache \
   librsvg2-bin dpkg-dev debhelper fakeroot \
   bc bison flex libssl-dev libelf-dev libncurses-dev dwarves cpio kmod \
   git curl wget ca-certificates xz-utils zstd rsync jq \
@@ -45,6 +46,7 @@ sudo apt install -y \
 Saída em `dist/debs`:
 
 ```text
+flycore_0.12.0-1_amd64.deb
 flyui-shell_0.12.0-1_amd64.deb
 flyui-session_0.12.0-1_all.deb
 flyos-branding_0.12.0-1_all.deb
@@ -65,10 +67,10 @@ FLYOS_KERNEL_DEBS=dist/kernel ./packages/build-debs.sh
 ./kernel/build.sh
 ```
 
-- Baixa `linux-6.12.tar.xz` (cache em `work/kernel`).
+- Baixa `linux-6.12.121.tar.xz` (cache em `work/kernel`) e confere o SHA-256 fixado.
 - Baixa `linux-config-6.1` do Debian e converte para 6.12.
-- Aplica `kernel/config/flyos.fragment` + `kernel/patches/*.patch`.
-- Compila e gera `.deb` em `dist/kernel`.
+- Aplica patches de forma idempotente e mescla `kernel/config/flyos.fragment`.
+- Compila com `ccache` quando disponível e gera `.deb` em `dist/kernel`.
 
 Tempo típico: 25–60 min, dependendo de CPU e disco. Use `JOBS=N` para limitar.
 
@@ -105,14 +107,17 @@ QEMU com 4 GB RAM, UEFI (OVMF) quando disponível. Se `/dev/kvm` existir, usa ac
 | `FLYOS_KERNEL_DEBS` | pacotes | copia kernel para `dist/debs` |
 | `FLYOS_DEBS` | ISO | diretório dos pacotes FlyOS |
 | `KDEB_PKGVERSION` | kernel | versão dos .deb |
-| `FLY_BORE` | kernel | `1` aplica patch BORE |
+| `FLY_KERNEL_VERSION` | kernel | versão exata (padrão `6.12.121`) |
+| `FLY_KERNEL_SHA256` | kernel | checksum obrigatório do tarball |
+| `FLY_BORE` | kernel | `1` aplica patch BORE local |
+| `FLY_BORE_PATCH` | kernel | caminho do patch quando `FLY_BORE=1` |
 | `FLY_KERNEL_PATCHES` | kernel | `0` ignora `kernel/patches` |
 
 ## CI
 
 | Workflow | Quando | Resultado |
 |---|---|---|
-| `CI` | push/PR | lint, FlyUI, pacotes |
+| `CI` | push/PR | lint, FlyCore (testes), FlyUI, pacotes |
 | `Fly Kernel` | manual/chamado | `.deb` do kernel (artifact) |
 | `Build ISO` | manual/tag `v*` | ISO (artifact e release) |
 | `Publish APT` | release/manual | `gh-pages` com repositório assinado |
@@ -133,8 +138,9 @@ Instale `grub-pc-bin grub-efi-amd64-bin xorriso mtools`.
 
 ### Kernel demora demais
 
-Reduza a configuração? Não recomendado. Use cache de tarball no CI e `ccache` não se aplica ao
-kernel; o gargalo é compilar milhares de módulos. Em máquina local, `JOBS=$(nproc)` e SSD ajudam.
+Reduza a configuração? Não recomendado. Use cache de tarball e de `ccache` no CI. O gargalo
+continua sendo compilar milhares de módulos; em máquina local, `JOBS=$(nproc)` e SSD ajudam.
+O `ccache` é usado quando instalado (`CCACHE_DIR` em `work/kernel/.ccache`).
 
 ### ISO não inicia em UEFI
 
@@ -154,5 +160,5 @@ Verifique se o compositor expõe `wlr-layer-shell` (Sway sim; GNOME não).
 
 - Versões de pacotes Debian são as do snapshot corrente do bookworm; para builds estritamente
   reproduzíveis, fixe um snapshot em `DEBIAN_MIRROR` (ex.: `snapshot.debian.org`).
-- O kernel usa um tarball versionado (`6.12`) e configuração determinística.
+- O kernel usa um tarball versionado (`6.12.121`), checksum fixado e configuração determinística.
 - `SOURCE_DATE_EPOCH` não é forçado no rootfs; a ISO herda timestamps do build.

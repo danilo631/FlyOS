@@ -19,7 +19,7 @@ make debs
 make all      # completo (Docker)
 ```
 
-Nenhuma dependência de Ubuntu será aceita nos scripts de build. Se precisar de uma ferramenta,
+Nenhuma dependência de repositório de outra distribuição será aceita nos scripts de build. Se precisar de uma ferramenta,
 ela deve existir no Debian 12 ou ser compilada no próprio pipeline.
 
 ## Padrões

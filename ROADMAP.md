@@ -2,9 +2,11 @@
 
 ## 0.12 — Aquila (atual)
 
-- [x] Base Debian 12, sem Ubuntu
-- [x] Fly Kernel 6.12 LTS com config própria
-- [x] FlyUI: shell C/GTK3 + Sway + tema
+- [x] Base Debian 12, sem snaps e sem repositórios de outras distribuições
+- [x] Fly Kernel 6.12.121 com checksum fixado e config própria
+- [x] FlyCore: daemon de sessão em C com socket Unix e protocolo JSON v1
+- [x] FlyUI: shell C/GTK3 + Sway + tema, orientada a eventos do FlyCore
+- [x] FlyMind: modelo neural local experimental, desligado por padrão
 - [x] Instalador TUI UEFI/BIOS
 - [x] ISO híbrida live + instalação
 - [x] Repositório APT assinado no GitHub Pages
@@ -19,8 +21,9 @@
 - [ ] Atualizações atômicas opcionais (snapper/grub-btrfs)
 - [ ] FlyUI Settings (rede, áudio, aparência, atalhos)
 - [ ] Ícone de bandeja/StatusNotifier na barra
-- [ ] Boot < 15 s em SSD SATA
+- [ ] Boot < 15 s em SSD SATA (medido, não presumido)
 - [ ] `flyos-doctor` para diagnóstico de hardware
+- [ ] FlyMind com mais sinais (temperatura/GPU) e benchmark reproduzível
 
 ## 0.14 — Condor
 

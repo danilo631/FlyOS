@@ -16,6 +16,10 @@ require_cmd make
 
 rm -rf "$BUILD"
 mkdir -p "$BUILD" "$DIST"
+# Evita publicar .deb antigos se um pacote deixar de ser gerado.
+for old in flycore flyui-shell flyui-session flyos-branding flyos-installer flyos-base; do
+  rm -f "$DIST/${old}_"*.deb
+done
 
 write_control() {
   local stage="$1" name="$2" version="$3" arch="$4" depends="$5" desc="$6"
@@ -40,6 +44,24 @@ build_deb() {
   dpkg-deb --root-owner-group --build "$stage" "$DIST/${name}_${version}_${arch}.deb" >/dev/null
   log "gerado ${name}_${version}_${arch}.deb"
 }
+
+# ---------------------------------------------------------------------------
+# flycore (daemon de sessão)
+# ---------------------------------------------------------------------------
+log "compilando flycore"
+make -C "$ROOT/flycore" clean all
+STAGE="$BUILD/flycore"
+mkdir -p "$STAGE/usr/bin" \
+         "$STAGE/usr/lib/systemd/user" \
+         "$STAGE/usr/share/doc/flycore"
+install -m 0755 "$ROOT/flycore/build/flycore" "$STAGE/usr/bin/flycore"
+install -m 0755 "$ROOT/flycore/build/flyctl" "$STAGE/usr/bin/flyctl"
+install -m 0644 "$ROOT/flycore/flycore.service" \
+  "$STAGE/usr/lib/systemd/user/flycore.service"
+install -m 0644 "$ROOT/flycore/README.md" "$STAGE/usr/share/doc/flycore/README.md"
+build_deb "$STAGE" flycore "$KDEB_VERSION" amd64 \
+  "libglib2.0-0 (>= 2.66), libjson-c5, libpulse0, libpulse-mainloop-glib0, systemd" \
+  "FlyCore: daemon de sessão e barramento de estado do FlyOS"
 
 # ---------------------------------------------------------------------------
 # flyui-shell (C)
@@ -73,6 +95,9 @@ mkdir -p "$STAGE"/usr/bin \
 install -m 0755 "$ROOT/flyui/session/flyui-session" "$STAGE/usr/bin/flyui-session"
 install -m 0755 "$ROOT/flyui/session/flyui-wofi" "$STAGE/usr/bin/flyui-wofi"
 install -m 0755 "$ROOT/flyui/session/flyui-power-menu" "$STAGE/usr/bin/flyui-power-menu"
+install -m 0755 "$ROOT/flyui/session/flyui-audio" "$STAGE/usr/bin/flyui-audio"
+install -m 0755 "$ROOT/flyui/session/flyui-lock" "$STAGE/usr/bin/flyui-lock"
+install -m 0755 "$ROOT/flyui/session/flyui-idle" "$STAGE/usr/bin/flyui-idle"
 install -m 0644 "$ROOT/flyui/session/sway/config" "$STAGE/etc/flyui/sway/config"
 install -m 0644 "$ROOT/flyui/session/wofi/config" "$STAGE/etc/flyui/wofi/config"
 install -m 0644 "$ROOT/flyui/session/wofi/style.css" "$STAGE/etc/flyui/wofi/style.css"
@@ -83,8 +108,8 @@ install -m 0644 "$ROOT/flyui/theme/gtk-3.0/gtk.css" "$STAGE/etc/skel/.config/gtk
 install -m 0644 "$ROOT/flyui/theme/gtk-4.0/gtk.css" "$STAGE/etc/skel/.config/gtk-4.0/gtk.css"
 cp "$ROOT/flyui/README.md" "$STAGE/usr/share/doc/flyui-session/README.md"
 build_deb "$STAGE" flyui-session "$KDEB_VERSION" all \
-  "flyui-shell, dbus, sway (>= 1.7), foot, wofi, mako-notifier, swaybg, swayidle, swaylock, grim, slurp, wl-clipboard, brightnessctl, playerctl, network-manager, pipewire, pipewire-pulse, wireplumber, pulseaudio-utils, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, mate-polkit, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, adwaita-icon-theme" \
-  "Sessão FlyUI (Sway + FlyUI shell + tema) para o FlyOS"
+  "flycore, flyui-shell, dbus, sway (>= 1.7), foot, wofi, mako-notifier, swaybg, swayidle, swaylock, procps, grim, slurp, wl-clipboard, brightnessctl, playerctl, network-manager, pipewire, pipewire-pulse, wireplumber, pulseaudio-utils, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, mate-polkit, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, adwaita-icon-theme" \
+  "Sessão FlyUI (Sway + FlyCore + FlyUI shell + tema) para o FlyOS"
 
 # ---------------------------------------------------------------------------
 # flyos-branding

@@ -2,12 +2,12 @@
 
 ## Base
 
-- Linux **6.12 LTS** (kernel.org).
+- Linux **6.12.121** (kernel.org), versão fixada no script.
+- SHA-256 do tarball: `7b2d2012e6ec4014dd5c4762100e110bc48ee03852ca687afde8a21e85d62608`.
 - Configuração base: `linux-config-6.1` do Debian 12 (ampla cobertura de hardware).
 - Fragmento: `kernel/config/flyos.fragment`.
-- Patches opcionais: `kernel/patches/*.patch`.
-
-Nada do Ubuntu é usado — nem config, nem patches, nem toolchain.
+- Patches opcionais: `kernel/patches/*.patch`, aplicados uma única vez por árvore.
+- Toolchain e dependências vêm apenas dos repositórios Debian do container de build.
 
 ## Por que 6.12
 
@@ -31,26 +31,29 @@ Nada do Ubuntu é usado — nem config, nem patches, nem toolchain.
 ## Build detalhado
 
 ```bash
-FLY_KERNEL_VERSION=6.12 ./kernel/build.sh
+FLY_KERNEL_VERSION=6.12.121 ./kernel/build.sh
 ```
 
 O script:
 
 1. baixa/copia o tarball para `work/kernel`;
-2. extrai;
-3. baixa `linux-config-6.1`, extrai `config.amd64_none_amd64.xz` e usa como `.config`;
-4. aplica patches do repositório (`git apply --3way`);
-5. mescla o fragmento com `merge_config.sh`;
-6. limpa chaves Debian/Ubuntu e desativa BTF/DEBUG_INFO;
-7. `make olddefconfig`;
-8. `make -j$(nproc) bindeb-pkg`;
-9. copia os `.deb` para `dist/kernel`.
+2. confere o SHA-256 fixado; qualquer divergência aborta o build;
+3. extrai;
+4. baixa `linux-config-6.1`, extrai `config.amd64_none_amd64.xz` e usa como `.config`;
+5. aplica patches do repositório com verificação de idempotência e um selo
+   `.flyos-patches.sha256` na árvore;
+6. mescla o fragmento com `merge_config.sh`;
+7. limpa chaves de confiança e desativa BTF/DEBUG_INFO;
+8. `make olddefconfig`;
+9. `make -j$(nproc) bindeb-pkg`, com `ccache` quando disponível;
+10. copia apenas `linux-image-*`, `linux-headers-*` e `linux-libc-dev_*` para
+    `dist/kernel`.
 
 Saída:
 
 ```text
-linux-image-6.12.0-flyos_0.12.0-1_amd64.deb
-linux-headers-6.12.0-flyos_0.12.0-1_amd64.deb
+linux-image-6.12.121-flyos_0.12.0-1_amd64.deb
+linux-headers-6.12.121-flyos_0.12.0-1_amd64.deb
 linux-libc-dev_0.12.0-1_amd64.deb (quando gerado)
 SHA256SUMS
 ```
@@ -68,12 +71,12 @@ O instalador já integra o kernel ao sistema instalado; os `.deb` servem para at
 ## BORE (opcional)
 
 ```bash
-FLY_BORE=1 ./kernel/build.sh
+FLY_BORE=1 FLY_BORE_PATCH=/caminho/bore-6.12.patch ./kernel/build.sh
 ```
 
-O script procura um patch correspondente à versão em
-`github.com/firelzrd/bore-scheduler`. É experimental: valide boot, suspensão e estabilidade antes
-de publicar.
+O patch não é baixado automaticamente. Informe um arquivo local e revise-o
+antes: um patch de scheduler altera o comportamento de todo o sistema. A opção é
+experimental; valide boot, suspensão, áudio e estabilidade antes de publicar.
 
 ## Secure Boot
 
@@ -112,6 +115,7 @@ sysctl net.ipv4.tcp_congestion_control
 
 ## Atualizações
 
-O kernel é versionado junto com o FlyOS (0.12.x). Atualizações de segurança do kernel podem ser
-publicadas no repositório APT como `linux-image-6.12.x-flyos`; o GRUB mantém entradas antigas
-para rollback.
+O kernel é versionado junto com o FlyOS (0.12.x). Atualizações de segurança do kernel devem ser
+publicadas no repositório APT como `linux-image-6.12.121-flyos`; o GRUB mantém entradas antigas
+para rollback. Para trocar de versão, altere `KVER` e `KVER_SHA256` em `kernel/build.sh` e valide
+o build completo; não aceite um hash diferente do publicado pelo kernel.org.

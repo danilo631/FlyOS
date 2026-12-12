@@ -27,6 +27,7 @@ require_cmd rsync
 
 [ -d "$DEBS" ] || die "pacotes FlyOS não encontrados em $DEBS (rode packages/build-debs.sh)"
 compgen -G "$DEBS/flyui-session_*.deb" >/dev/null || die "flyui-session .deb ausente em $DEBS"
+compgen -G "$DEBS/flycore_*.deb" >/dev/null || die "flycore .deb ausente em $DEBS"
 [ -d "$KERNEL_DEBS" ] || die "kernel .deb não encontrado em $KERNEL_DEBS (rode kernel/build.sh)"
 compgen -G "$KERNEL_DEBS/linux-image-*.deb" >/dev/null || die "linux-image-*.deb ausente em $KERNEL_DEBS"
 compgen -G "$KERNEL_DEBS/linux-headers-*.deb" >/dev/null || warn "headers do Fly Kernel ausentes; seguindo sem headers"
@@ -35,7 +36,7 @@ mkdir -p "$DIST"
 rm -rf "$ROOTFS" "$MEDIA"
 mkdir -p "$ROOTFS" "$MEDIA/live" "$MEDIA/boot/grub"
 
-log "debootstrap Debian 12 bookworm (sem Ubuntu)"
+log "debootstrap Debian 12 bookworm (repositórios Debian)"
 debootstrap --arch=amd64 --variant=minbase \
     --components=main,contrib,non-free,non-free-firmware \
     --include=ca-certificates,gnupg \
@@ -89,7 +90,7 @@ log "instalando pacotes FlyOS e Fly Kernel"
 tmp_debs=/tmp/flyos-debs
 rm -rf "${ROOTFS:?}$tmp_debs"
 mkdir -p "$ROOTFS$tmp_debs"
-for pkg in flyui-shell flyui-session flyos-branding flyos-installer flyos-base; do
+for pkg in flycore flyui-shell flyui-session flyos-branding flyos-installer flyos-base; do
     compgen -G "$DEBS/${pkg}_*.deb" >/dev/null || die "pacote ausente: $pkg"
     cp -f "$DEBS/${pkg}_"*.deb "$ROOTFS$tmp_debs/"
 done
@@ -99,9 +100,9 @@ if compgen -G "$KERNEL_DEBS/linux-headers-*.deb" >/dev/null; then
 fi
 # linux-libc-dev do kernel não é copiado: substituiria o do Debian.
 grub_disable
-chroot_run "$ROOTFS" bash -c "apt-get install -y $tmp_debs/*.deb"
+chroot_run "$ROOTFS" bash -c 'apt-get install -y /tmp/flyos-debs/*.deb'
 grub_restore
-chroot_run "$ROOTFS" dpkg-query -W flyui-shell flyui-session flyos-branding flyos-installer >/dev/null
+chroot_run "$ROOTFS" dpkg-query -W flycore flyui-shell flyui-session flyos-branding flyos-installer flyos-base >/dev/null
 
 log "aplicando arquivos do FlyOS"
 cp -a "$ROOT/iso/chroot/." "$ROOTFS/"
@@ -120,12 +121,14 @@ if ! chroot_run "$ROOTFS" id fly >/dev/null 2>&1; then
     chroot_run "$ROOTFS" useradd -m -c "FlyOS" -s /bin/bash \
         -G audio,video,input,render,netdev,bluetooth,plugdev fly
 fi
-printf 'fly:fly\n' | chroot "$ROOTFS" chpasswd
+# O live entra por autologin e usa sudo NOPASSWD apenas no pendrive.
+# A conta não tem senha utilizável: nada de credencial padrão "fly:fly".
+chroot_run "$ROOTFS" usermod -p '!' fly
 chroot_run "$ROOTFS" passwd -l root >/dev/null 2>&1 || true
-chown -R fly:fly "$ROOTFS/home/fly"
+chroot_run "$ROOTFS" chown -R fly:fly /home/fly
 # O usuário criado por useradd -m herda o .bash_profile do skel; garante o live.
 cp -f "$ROOT/iso/chroot/etc/skel/.bash_profile" "$ROOTFS/home/fly/.bash_profile"
-chown fly:fly "$ROOTFS/home/fly/.bash_profile"
+chroot_run "$ROOTFS" chown fly:fly /home/fly/.bash_profile
 
 # --- Locale / fuso / teclado ------------------------------------------------
 cat >> "$ROOTFS/etc/locale.gen" <<'EOF'

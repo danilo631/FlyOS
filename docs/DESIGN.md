@@ -3,8 +3,8 @@
 > “Simples não é o oposto de complexo. Simples é a remoção do desnecessário.”
 
 O FlyOS nasce de uma insatisfação com dois extremos: sistemas de consumo que decidem tudo pelo
-usuário e distribuições Linux que exigem configuração para tarefas básicas. Queremos a
-**coerência da Apple** com a **liberdade do Linux**.
+usuário e distribuições Linux que exigem configuração para tarefas básicas. Queremos
+**coerência visual e de comportamento** sem abrir mão do **controle do usuário**.
 
 ## Princípios
 
@@ -25,7 +25,7 @@ Nada mais. Status só aparece quando existe hardware correspondente (bateria em 
 
 ### 4. Teclado primeiro
 
-`Super` é o modificador principal, como o `Command` do macOS:
+`Super` é o modificador principal da sessão:
 
 | Atalho | Ação |
 |---|---|
@@ -37,8 +37,8 @@ Nada mais. Status só aparece quando existe hardware correspondente (bateria em 
 
 ### 5. Movimento discreto
 
-Animações existem para dar continuidade espacial, não para chamar atenção. As escalas de
-animação do Android/GNOME não se aplicam; no FlyUI, o Sway é direto, sem efeitos supérfluos.
+Movimento existe para dar continuidade espacial, não para chamar atenção. No FlyUI, o Sway é
+direto e sem efeitos supérfluos; a barra atualiza apenas o que mudou.
 
 ### 6. Hardware honesto
 
@@ -56,12 +56,13 @@ sem reinício no meio do trabalho. O usuário decide quando atualizar.
 - Shell em C/GTK3, não Electron.
 - APT e `dpkg`, não um runtime extra de pacotes.
 - Systemd, não um init próprio.
-- Debian, não Ubuntu.
+- Debian como base, sem snaps e sem camadas de terceiros.
 
 ### 9. Respeito ao usuário
 
-Sem dark patterns, sem anúncios, sem conta obrigatória, sem coleta. O código é aberto; o build
-é reproduzível a partir de containers Debian.
+Sem dark patterns, sem anúncios, sem conta obrigatória, sem coleta. O código é aberto e o build
+é documentado e executável a partir de containers Debian; reprodutibilidade bit a bit não é
+prometida.
 
 ### 10. Fim do “quase pronto”
 
@@ -96,9 +97,12 @@ escondida atrás de um banner.
 
 ## Como medimos sucesso
 
+Metas, não resultados publicados. Cada uma precisa de medição reproduzível em hardware definido
+antes de virar afirmação:
+
 1. Boot em menos de 15 s em SSD SATA modesto (meta 0.13).
 2. Barra abaixo de 25 MB RSS.
 3. Instalação completa em menos de 8 minutos em SSD.
 4. ISO abaixo de 2 GB.
 5. Nenhum crash de sessão em 24 h de uso contínuo.
-6. Zero dependências Ubuntu no build.
+6. Nenhuma dependência de repositório de outra distribuição no build.

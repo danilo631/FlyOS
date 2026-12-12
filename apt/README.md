@@ -2,10 +2,10 @@
 
 O FlyOS mantém um repositório APT próprio, **hospedado no GitHub Pages**, com:
 
-- `flyui-shell`, `flyui-session`, `flyos-branding`, `flyos-installer`, `flyos-base`;
+- `flycore`, `flyui-shell`, `flyui-session`, `flyos-branding`, `flyos-installer`, `flyos-base`;
 - pacotes do Fly Kernel (`linux-image-*`, `linux-headers-*`) publicados nas releases;
-- assinatura GPG opcional (recomendada);
-- metadados gerados com `apt-ftparchive` — sem `reprepro`, sem Ubuntu.
+- assinatura GPG obrigatória no repositório publicado;
+- metadados gerados com `apt-ftparchive`.
 
 ## Estrutura publicada
 
@@ -66,11 +66,10 @@ Ou dispare **Actions → Publish APT**.
 O workflow tenta configurar Pages para o branch `gh-pages` automaticamente. Se a API recusar,
 faça uma vez em **Settings → Pages → Source: Deploy from a branch → gh-pages / (root)**.
 
-## Instalação sem assinatura (apenas testes)
+## Verificação de assinatura
 
-```bash
-echo "deb [trusted=yes] https://danilo631.github.io/FlyOS/ stable main" \
-  | sudo tee /etc/apt/sources.list.d/flyos.list
-```
-
-Nunca use `trusted=yes` em produção.
+O script `make-apt-repo.sh` recusa publicar sem chave GPG e sem
+`FLYOS_GPG_PRIVATE_KEY`. O cliente deve apontar `signed-by` para o chaveiro
+instalado em `/usr/share/keyrings/flyos-archive-keyring.gpg`. Não use
+`trusted=yes`: ele desliga a verificação e permite que qualquer resposta de
+rede altere pacotes instalados como root.

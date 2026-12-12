@@ -1,0 +1,33 @@
+#!/bin/sh
+# Controle de áudio da sessão: FlyCore primeiro, pactl como contingência.
+set -eu
+
+fallback() {
+    case "$1" in
+        up)
+            exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+            ;;
+        down)
+            exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+            ;;
+        mute)
+            exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+            ;;
+        volume)
+            [ $# -ge 2 ] || exit 2
+            exec pactl set-sink-volume @DEFAULT_SINK@ "$2%"
+            ;;
+        *)
+            exit 2
+            ;;
+    esac
+}
+
+[ $# -ge 1 ] || exit 2
+
+if command -v flyctl >/dev/null 2>&1 &&
+    flyctl audio "$@" >/dev/null 2>&1; then
+    exit 0
+fi
+
+fallback "$@"
