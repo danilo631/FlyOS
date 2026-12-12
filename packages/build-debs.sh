@@ -114,8 +114,19 @@ build_deb "$STAGE" flyos-branding "$KDEB_VERSION" all \
 # ---------------------------------------------------------------------------
 log "empacotando flyos-installer"
 STAGE="$BUILD/flyos-installer"
-mkdir -p "$STAGE/usr/bin" "$STAGE/usr/share/doc/flyos-installer"
+mkdir -p "$STAGE/usr/bin" "$STAGE/usr/share/applications" "$STAGE/usr/share/doc/flyos-installer"
 install -m 0755 "$ROOT/iso/installer/flyos-installer" "$STAGE/usr/bin/flyos-installer"
+cat > "$STAGE/usr/share/applications/flyos-installer.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Instalar o FlyOS
+Comment=Instala o FlyOS no disco (UEFI ou BIOS)
+Exec=foot -e sudo flyos-installer
+Icon=drive-harddisk
+Terminal=false
+Categories=System;
+Keywords=flyos;install;instalar;
+EOF
 cp "$ROOT/docs/INSTALL.md" "$STAGE/usr/share/doc/flyos-installer/INSTALL.md"
 build_deb "$STAGE" flyos-installer "$KDEB_VERSION" all \
   "dialog, parted, dosfstools, e2fsprogs, rsync, util-linux, grub2-common, grub-efi-amd64-bin, grub-pc-bin, efibootmgr, os-prober, console-setup, locales, tzdata" \
@@ -132,6 +143,7 @@ cat > "$STAGE/usr/share/doc/flyos-base/README.md" <<'EOF'
 
 Metapackage que instala o conjunto de aplicativos e serviços padrão do FlyOS 0.12.
 EOF
+install -m 0644 "$ROOT/apt/flyos.list" "$STAGE/usr/share/doc/flyos-base/flyos.list"
 SECTION=metapackages build_deb "$STAGE" flyos-base "$KDEB_VERSION" all \
   "flyui-session, firefox-esr, thunar, mousepad, mpv, imv, file-roller, pavucontrol, gnome-calculator, gnome-text-editor, gnome-disk-utility, network-manager, wireless-regdb, pipewire-audio, alsa-ucm-conf, bluez, flatpak, power-profiles-daemon, upower, curl, wget, htop, less, nano, vim-tiny, sudo, rsync, unzip, zip, p7zip-full, xdg-utils, xdg-user-dirs, systemd-zram-generator, fonts-liberation2" \
   "Conjunto padrão de aplicativos e serviços do FlyOS"
