@@ -223,7 +223,7 @@ static void refresh_battery(void)
     else
         icon = "battery-empty-symbolic";
 
-    gtk_image_set_from_icon_name(GTK_IMAGE(ui.battery_icon), icon);
+    gtk_image_set_from_icon_name(GTK_IMAGE(ui.battery_icon), icon, GTK_ICON_SIZE_MENU);
     char label[16];
     g_snprintf(label, sizeof label, "%d%%", percent);
     gtk_label_set_text(GTK_LABEL(ui.battery_label), label);
@@ -260,7 +260,7 @@ static void refresh_volume(void)
     else
         icon = "audio-volume-high-symbolic";
 
-    gtk_image_set_from_icon_name(GTK_IMAGE(ui.volume_icon), icon);
+    gtk_image_set_from_icon_name(GTK_IMAGE(ui.volume_icon), icon, GTK_ICON_SIZE_MENU);
     char tip[64];
     g_snprintf(tip, sizeof tip, "Volume %d%%", volume);
     gtk_widget_set_tooltip_text(ui.volume_button, tip);
@@ -307,13 +307,14 @@ static void refresh_network(void)
 
     if (active[0]) {
         gtk_image_set_from_icon_name(GTK_IMAGE(ui.network_icon),
-            wireless ? "network-wireless-symbolic" : "network-wired-symbolic");
+            wireless ? "network-wireless-symbolic" : "network-wired-symbolic",
+            GTK_ICON_SIZE_MENU);
         char tip[96];
         g_snprintf(tip, sizeof tip, "%s: %s", wireless ? "Wi-Fi" : "Rede", active);
         gtk_widget_set_tooltip_text(ui.network_button, tip);
     } else {
         gtk_image_set_from_icon_name(GTK_IMAGE(ui.network_icon),
-                                     "network-offline-symbolic");
+                                     "network-offline-symbolic", GTK_ICON_SIZE_MENU);
         gtk_widget_set_tooltip_text(ui.network_button, "Sem conexão (clique para configurar)");
     }
     gtk_widget_set_visible(ui.network_button, TRUE);
