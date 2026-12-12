@@ -21,6 +21,7 @@ if git clone --depth 1 --branch gh-pages "$AUTH_URL" "$PAGES" >/dev/null 2>&1; t
     find "$PAGES" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 else
     log "criando branch gh-pages"
+    rm -rf "$PAGES"
     mkdir -p "$PAGES"
     git -C "$PAGES" init -q
     git -C "$PAGES" checkout -q --orphan gh-pages

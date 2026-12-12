@@ -36,7 +36,7 @@ jobs:
       - name: Dependências (Debian 12)
         run: |
           apt-get install -y --no-install-recommends \
-            build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev
+            build-essential pkg-config libgtk-3-dev libgtk-layer-shell-dev libjson-c-dev file
       - name: Build
         run: make -C flyui
       - name: Instalar em staging

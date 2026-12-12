@@ -47,7 +47,7 @@ build_deb() {
 log "compilando flyui-shell"
 make -C "$ROOT/flyui" clean all
 STAGE="$BUILD/flyui-shell"
-mkdir -p "$STAGE/usr/bin" "$STAGE/usr/share/doc/flyui-shell"
+mkdir -p "$STAGE/usr/bin" "$STAGE/usr/share/flyui" "$STAGE/usr/share/doc/flyui-shell"
 install -m 0755 "$ROOT/flyui/build/flyui-shell" "$STAGE/usr/bin/flyui-shell"
 cp "$ROOT/flyui/theme/flyui-shell.css" "$STAGE/usr/share/flyui/flyui-shell.css"
 cp "$ROOT/flyui/README.md" "$STAGE/usr/share/doc/flyui-shell/README.md"
