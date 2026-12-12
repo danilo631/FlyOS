@@ -106,6 +106,10 @@ chroot_run "$ROOTFS" dpkg-query -W flyui-shell flyui-session flyos-branding flyo
 log "aplicando arquivos do FlyOS"
 cp -a "$ROOT/iso/chroot/." "$ROOTFS/"
 chmod 0440 "$ROOTFS/etc/sudoers.d/99-flyos-live"
+install -Dm644 "$ROOT/apt/flyos-archive-keyring.gpg" \
+    "$ROOTFS/usr/share/keyrings/flyos-archive-keyring.gpg"
+install -Dm644 "$ROOT/apt/flyos.list" \
+    "$ROOTFS/etc/apt/sources.list.d/flyos.list"
 
 # --- Usuário live -----------------------------------------------------------
 for g in audio video input render netdev bluetooth plugdev; do
