@@ -83,7 +83,7 @@ install -m 0644 "$ROOT/flyui/theme/gtk-3.0/gtk.css" "$STAGE/etc/skel/.config/gtk
 install -m 0644 "$ROOT/flyui/theme/gtk-4.0/gtk.css" "$STAGE/etc/skel/.config/gtk-4.0/gtk.css"
 cp "$ROOT/flyui/README.md" "$STAGE/usr/share/doc/flyui-session/README.md"
 build_deb "$STAGE" flyui-session "$KDEB_VERSION" all \
-  "flyui-shell, dbus, sway (>= 1.8), foot, wofi, mako-notifier, swaybg, swayidle, swaylock, grim, slurp, wl-clipboard, brightnessctl, playerctl, network-manager, pipewire, pipewire-pulse, wireplumber, pulseaudio-utils, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, mate-polkit, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, adwaita-icon-theme" \
+  "flyui-shell, dbus, sway (>= 1.7), foot, wofi, mako-notifier, swaybg, swayidle, swaylock, grim, slurp, wl-clipboard, brightnessctl, playerctl, network-manager, pipewire, pipewire-pulse, wireplumber, pulseaudio-utils, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, mate-polkit, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, adwaita-icon-theme" \
   "Sessão FlyUI (Sway + FlyUI shell + tema) para o FlyOS"
 
 # ---------------------------------------------------------------------------
