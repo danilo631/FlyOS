@@ -36,6 +36,7 @@ COUNT="$(find "$OUT/pool/$COMP" -maxdepth 1 -name '*.deb' | wc -l)"
 log "$COUNT pacotes no repositório"
 
 cd "$OUT"
+OUT_ABS="$PWD"
 apt-ftparchive packages "pool/$COMP" > "dists/$SUITE/$COMP/binary-$ARCH/Packages"
 gzip -9 -kf "dists/$SUITE/$COMP/binary-$ARCH/Packages"
 apt-ftparchive \
@@ -92,5 +93,5 @@ EOF
 sed -i "s/SEU_USUARIO/${GITHUB_REPOSITORY_OWNER:-danilo631}/g" index.html
 touch .nojekyll
 
-log "repositório pronto em $OUT"
-find "$OUT/dists" -maxdepth 2 -type f | sort
+log "repositório pronto em $OUT_ABS"
+find "$OUT_ABS/dists" -maxdepth 2 -type f | sort
