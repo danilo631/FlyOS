@@ -40,12 +40,23 @@ git -C "$PAGES" commit -q -m "apt: publica FlyOS ${FLYOS_VERSION} ($(date -u +%Y
 git -C "$PAGES" push -q origin gh-pages
 log "repositório APT publicado em https://${GITHUB_REPOSITORY_OWNER:-danilo631}.github.io/${GITHUB_REPOSITORY#*/}/"
 
-# Garante que o GitHub Pages esteja apontando para gh-pages (ignora 409 se já existe).
+# Garante que o GitHub Pages esteja apontando para gh-pages (409 = já ativo).
 if [ -n "${GITHUB_REPOSITORY:-}" ]; then
-    curl -fsS -X POST \
+    pages_body="$(mktemp)"
+    pages_code="$(curl -sS -o "$pages_body" -w '%{http_code}' -X POST \
         -H "Authorization: Bearer ${GH_TOKEN}" \
         -H "Accept: application/vnd.github+json" \
         -H "Content-Type: application/json" \
         "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages" \
-        -d '{"source":{"branch":"gh-pages","path":"/"}}' >/dev/null 2>&1 || true
+        -d '{"source":{"branch":"gh-pages","path":"/"}}' || echo 000)"
+    case "$pages_code" in
+        2??|409)
+            log "GitHub Pages configurado (HTTP $pages_code)"
+            ;;
+        *)
+            warn "não foi possível configurar o GitHub Pages (HTTP $pages_code)."
+            warn "Ative manualmente em Settings > Pages > Deploy from a branch > gh-pages / (root)."
+            ;;
+    esac
+    rm -f "$pages_body"
 fi
