@@ -1,0 +1,80 @@
+Package: flyos-base
+Architecture: all
+Version: 0.12.0-1
+Priority: optional
+Section: metapackages
+Maintainer: FlyOS Contributors <flyos@users.noreply.github.com>
+Installed-Size: 36
+Depends: flyui-session, firefox-esr, thunar, mousepad, mpv, imv, file-roller, pavucontrol, gnome-calculator, gnome-text-editor, gnome-disk-utility, network-manager, wireless-regdb, pipewire-audio, alsa-ucm-conf, bluez, flatpak, power-profiles-daemon, upower, curl, wget, htop, less, nano, vim-tiny, sudo, rsync, unzip, zip, p7zip-full, xdg-utils, xdg-user-dirs, systemd-zram-generator, fonts-liberation2
+Filename: pool/main/flyos-base_0.12.0-1_all.deb
+Size: 1484
+MD5sum: d28f953fb8a88cd89fe1a4fd95b97bb4
+SHA1: ba9dfc135b93559f5002c91b291d245bdf06b1a7
+SHA256: 259cc2ff4f1eb0503185c61e3bcf1d989be415f2e4ee911dc52325d5009e18a9
+SHA512: 13a6ba1b4ba92fd296e1cc7a14848b3d2b564f39b36cb882eec09b751b7e9af30002cfdb8c18d64cabce7b93a2aa13a466c6fee94ec8844633e46f28bd6dc90b
+Description: Conjunto padrão de aplicativos e serviços do FlyOS
+
+Package: flyos-branding
+Architecture: all
+Version: 0.12.0-1
+Priority: optional
+Section: misc
+Maintainer: FlyOS Contributors <flyos@users.noreply.github.com>
+Installed-Size: 4836
+Depends: fonts-inter, plymouth, plymouth-themes
+Filename: pool/main/flyos-branding_0.12.0-1_all.deb
+Size: 4870048
+MD5sum: 3afec6f16737f27e865e853f7d4cc994
+SHA1: dde603f3a65260c39800b3f0ebe99ed160277df3
+SHA256: d4c44ad168c9c5dc86d4893b00c7da7ed256852494c847f12290d69077e5ae79
+SHA512: b8c407d5da139eb6832422f24467824850e526d79dfc312d67723f8d979ef16b38599b7d3482736bcea600d5e6afbf5f5272436b5f1bc6f468ca36452cd1ffed
+Description: Identidade visual do FlyOS: logo, wallpaper e splash Plymouth
+
+Package: flyos-installer
+Architecture: all
+Version: 0.12.0-1
+Priority: optional
+Section: misc
+Maintainer: FlyOS Contributors <flyos@users.noreply.github.com>
+Installed-Size: 60
+Depends: dialog, parted, dosfstools, e2fsprogs, rsync, util-linux, grub2-common, grub-efi-amd64-bin, grub-pc-bin, efibootmgr, os-prober, console-setup, locales, tzdata
+Filename: pool/main/flyos-installer_0.12.0-1_all.deb
+Size: 7412
+MD5sum: d6069701a9c5940a4dc411777e5cae66
+SHA1: f3ee2a44c3a5f1ce4a329c23dc6df8adf2794386
+SHA256: 110f93c80e62fa50cceacae2e4770d3b497bfe2ac6d05bdc85d3f4efa2ef3880
+SHA512: f29656bba6d006f45c16868ddcdc5e475a56e90ac9cd5d1f38d3a6df611bb50e5659da4c800cc3a28ded1490cacf05f8027d003bc9ee186b05281553102ec117
+Description: Instalador do FlyOS para UEFI e BIOS
+
+Package: flyui-session
+Architecture: all
+Version: 0.12.0-1
+Priority: optional
+Section: misc
+Maintainer: FlyOS Contributors <flyos@users.noreply.github.com>
+Installed-Size: 128
+Depends: flyui-shell, dbus, sway (>= 1.8), foot, wofi, mako-notifier, swaybg, swayidle, swaylock, grim, slurp, wl-clipboard, brightnessctl, playerctl, network-manager, pipewire, pipewire-pulse, wireplumber, pulseaudio-utils, xdg-desktop-portal-wlr, xdg-desktop-portal-gtk, mate-polkit, fonts-inter, fonts-jetbrains-mono, fonts-noto-color-emoji, adwaita-icon-theme
+Filename: pool/main/flyui-session_0.12.0-1_all.deb
+Size: 5260
+MD5sum: 0a6f3bef23578aac472f13f75809cfeb
+SHA1: 795cc125430eaabef5045ed7b76930a1cda4a81f
+SHA256: fcfbb8b7ae3f27541d9553232ceaef306de7f12d77954370bd06101de44c3973
+SHA512: e5b7635825a7dce83d954b0e2eaa7f66181b4d4da46250a83c758228653d116f8258c87f5731838e26e747500b664ea763a14f00a0dc7d850f3360c63a0a0112
+Description: Sessão FlyUI (Sway + FlyUI shell + tema) para o FlyOS
+
+Package: flyui-shell
+Architecture: amd64
+Version: 0.12.0-1
+Priority: optional
+Section: misc
+Maintainer: FlyOS Contributors <flyos@users.noreply.github.com>
+Installed-Size: 108
+Depends: libgtk-3-0 (>= 3.24), libgtk-layer-shell0, libjson-c5
+Filename: pool/main/flyui-shell_0.12.0-1_amd64.deb
+Size: 23984
+MD5sum: 38891329449b0879c8bff72451ee1d13
+SHA1: 2484a29ca2ef6aa50d1141d84badf4ecf1acb3ed
+SHA256: 280e654e475d05d3113d5e87469817c99726aa3c1cfbaef37636bb484e4d7ebf
+SHA512: e2c21014d238d88adda8b6a9c7006a646ef62583f75f027648939e721b5c5d953d0133a3c5d506390830ff6474cc3d9d7404f1107a954d12c135b3dfb5f92df9
+Description: FlyUI shell: barra Wayland em GTK3 para o FlyOS
+

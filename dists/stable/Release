@@ -1,0 +1,24 @@
+Architectures: amd64
+Codename: bookworm
+Components: main
+Date: Sat, 12 Dec 2026 22:04:17 +0000
+Description: FlyOS 0.12.0 APT repository
+Label: FlyOS
+Origin: FlyOS
+Suite: stable
+MD5Sum:
+ fa27f6f25785130e89f8d7d18baefeba              177 Release
+ 7e3495258bdd80d79a2e1a48235b4369             4063 main/binary-amd64/Packages
+ d3127a1a88193836150eb4a45a547d4e             1968 main/binary-amd64/Packages.gz
+SHA1:
+ ab67dcb18618347ae4bbe77525ae79c89d0a5282              177 Release
+ 45dfe32b7d29c1ad2fd1a4dd53a92c200df75282             4063 main/binary-amd64/Packages
+ 7aa5c846e47a851713e56ad9adedbd73a1e205ab             1968 main/binary-amd64/Packages.gz
+SHA256:
+ 06c031f16d364924e86b85216d08c359801c92a0479ee8e29b3ecd06f55adcab              177 Release
+ d95bc87c531602fe13eb8e36e4fd21351970cde271919f11d4ed0beaf47daf39             4063 main/binary-amd64/Packages
+ 4d67a9236f0c27d064cb345d272547485f791ca636a376c7d45b69e3bc2dea50             1968 main/binary-amd64/Packages.gz
+SHA512:
+ 644b924ef17ff11784699a7e8d40a1083141b7452cd8106249472a7a1aae619a5bccc563db6ecc26e25c21880e3dc7e54fa23f10faea2cd228ee1c41bfe5b156              177 Release
+ 6de287874cfff55463f57c87ecc246d7463903ce5c6c5a949764166632a44489c0549a672f7f25eeb905bde8a6f9b6212619c7510dac426405ed520c0eeab1fa             4063 main/binary-amd64/Packages
+ 2a52663bbf572419fa034777071e348802ca700b77258a268093c70338fee80502b3cb77155bc66fe0926fe8f14c7c890f8239a076eb7f76490e5cfd4095547c             1968 main/binary-amd64/Packages.gz
